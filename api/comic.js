@@ -38,6 +38,12 @@ function normalizeType(rawType, countryId = '') {
   return 'Manga';
 }
 
+function getTaxArray(taxObj, key) {
+  if (!taxObj || typeof taxObj !== 'object') return [];
+  const val = taxObj[key] || taxObj[key.toLowerCase()] || taxObj[key.charAt(0).toUpperCase() + key.slice(1)];
+  return Array.isArray(val) ? val : [];
+}
+
 function extractNames(arr) {
   if (!Array.isArray(arr)) return [];
   return arr
@@ -69,7 +75,7 @@ async function callShinigami(route, params = {}) {
 }
 
 function mapShinigamiItem(item, forcedType = '') {
-  const taxFormat = item.taxonomy?.format?.[0]?.name || item.format || '';
+  const taxFormat = extractNames(getTaxArray(item.taxonomy, 'Format'))[0] || item.format || '';
   const type = forcedType || normalizeType(taxFormat, item.country_id);
   const rawCover = item.cover_portrait_url || item.cover_image_url || '';
   const chNum = item.latest_chapter_number;
@@ -79,6 +85,7 @@ function mapShinigamiItem(item, forcedType = '') {
     title: item.title || 'Tanpa Judul',
     type,
     status:
+      item.status === 2 ||
       String(item.status || '').toLowerCase().includes('end') ||
       String(item.status || '').toLowerCase().includes('complet')
         ? 'Completed'
@@ -94,16 +101,17 @@ function mapShinigamiItem(item, forcedType = '') {
 
 async function fetchShinigamiList(type, q, page = 1) {
   const pageNum = Math.max(1, parseInt(page) || 1);
-  const pageSize = 20;
+  const limit = 20;
+  const offset = (pageNum - 1) * limit;
 
   const formatParam =
     type === 'Manhwa' ? 'manhwa' : type === 'Manhua' ? 'manhua' : type === 'Manga' ? 'manga' : undefined;
 
   const params = {
+    limit,
+    offset,
     page: pageNum,
-    page_size: pageSize,
-    per_page: pageSize,
-    limit: pageSize,
+    page_size: limit,
     sort: 'latest',
     sort_order: 'desc'
   };
@@ -132,14 +140,9 @@ async function fetchShinigamiList(type, q, page = 1) {
     items.push(mapped);
   }
 
-  const totalPages =
-    Number(meta.total_pages || meta.last_page) ||
-    (meta.total && meta.page_size ? Math.ceil(Number(meta.total) / Number(meta.page_size)) : null);
+  const hasNext = typeof meta.has_next === 'boolean' ? meta.has_next : items.length >= limit;
 
-  // Selama ada item pada halaman ini, biarkan Next bisa diklik (kecuali totalPages jelas sudah tercapai)
-  const hasNext = totalPages && pageNum >= totalPages ? false : items.length > 0;
-
-  return { items, hasNext, totalPages };
+  return { items, hasNext, totalPages: null };
 }
 
 async function fetchShinigamiDetail(uuid) {
@@ -150,6 +153,8 @@ async function fetchShinigamiDetail(uuid) {
   const chapBody = await callShinigami(`/chapter/${uuid}/list`, {
     page: 1,
     page_size: 100,
+    limit: 100,
+    offset: 0,
     sort_by: 'chapter_number',
     sort_order: 'desc'
   });
@@ -167,19 +172,17 @@ async function fetchShinigamiDetail(uuid) {
 
   const taxObj = info.taxonomy && typeof info.taxonomy === 'object' ? info.taxonomy : {};
   const rawGenres = [
-    ...extractNames(taxObj.genre),
-    ...extractNames(taxObj.genres),
-    ...extractNames(info.genres),
-    ...extractNames(taxObj.tag),
-    ...extractNames(taxObj.tags)
+    ...extractNames(getTaxArray(taxObj, 'Genre')),
+    ...extractNames(getTaxArray(taxObj, 'Tag')),
+    ...extractNames(info.genres)
   ];
   const genres = Array.from(new Set(rawGenres));
 
   return {
     id: info.manga_id || info.id || uuid,
     title: info.title || 'Tanpa Judul',
-    type: normalizeType(extractNames(taxObj.format)[0] || '', info.country_id),
-    status: info.status || 'Ongoing',
+    type: normalizeType(extractNames(getTaxArray(taxObj, 'Format'))[0] || '', info.country_id),
+    status: info.status === 2 ? 'Completed' : 'Ongoing',
     genres,
     cover: proxyImg(info.cover_portrait_url || info.cover_image_url, SHINIGAMI_SOURCE),
     synopsis: info.description || 'Sinopsis belum tersedia.',
@@ -275,23 +278,25 @@ module.exports = async (req, res) => {
     }
 
     if (action === 'list' || !action) {
+      const pageNum = Math.max(1, parseInt(page) || 1);
       let result = { items: [], hasNext: false, totalPages: null };
       let source = 'shinigami';
+
       try {
-        result = await fetchShinigamiList(type, q, page);
-        if (!result.items.length && Number(page) === 1) {
-          result = await fetchMangaDexFallbackList(type, q, page);
+        result = await fetchShinigamiList(type, q, pageNum);
+        if (!result.items.length && pageNum === 1) {
+          result = await fetchMangaDexFallbackList(type, q, pageNum);
           source = 'mangadex-fallback';
         }
       } catch (_) {
-        result = await fetchMangaDexFallbackList(type, q, page);
+        result = await fetchMangaDexFallbackList(type, q, pageNum);
         source = 'mangadex-fallback';
       }
 
       return res.status(200).json({
         status: 'ok',
         source,
-        page: parseInt(page) || 1,
+        page: pageNum,
         totalPages: result.totalPages,
         hasNext: result.hasNext,
         data: result.items
