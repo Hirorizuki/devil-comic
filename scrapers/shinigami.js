@@ -86,27 +86,48 @@ async function callShinigami(route, params = {}) {
 }
 
 function mapShinigamiItem(item, forcedType = '', buildImgUrl) {
-  const taxFormat = extractNames(getTaxArray(item.taxonomy, 'Format'))[0] || item.format || '';
+  const taxObj = item.taxonomy && typeof item.taxonomy === 'object' ? item.taxonomy : {};
+  const taxFormat = extractNames(getTaxArray(taxObj, 'Format'))[0] || item.format || '';
   const type = forcedType || normalizeType(taxFormat, item.country_id);
   const rawCover = item.cover_image_url || item.cover_portrait_url || '';
   const chNum = item.latest_chapter_number;
+
+  const authors = Array.from(new Set(extractNames(getTaxArray(taxObj, 'Author'))));
+  const artists = Array.from(new Set(extractNames(getTaxArray(taxObj, 'Artist'))));
+  const genres = Array.from(
+    new Set([
+      ...extractNames(getTaxArray(taxObj, 'Genre')),
+      ...extractNames(getTaxArray(taxObj, 'Tag'))
+    ])
+  );
+  const releaseType = extractNames(getTaxArray(taxObj, 'Type'))[0] || '';
 
   return {
     id: item.manga_id || item.id,
     title: item.title || 'Tanpa Judul',
     altTitle: item.alternative_title || '',
     type,
+    countryId: item.country_id || '',
+    releaseType,
     status: normalizeStatus(item.status),
+    rank: item.rank ?? null,
+    rankingScore: item._rankingScore ?? null,
+    badgeText: item.badge_text || null,
+    isRecommended: Boolean(item.is_recommended),
     rating: item.user_rate ?? null,
     views: item.view_count ?? null,
     bookmarks: item.bookmark_count ?? null,
     releaseYear: item.release_year || '',
+    authors,
+    artists,
+    genres,
     cover: buildImgUrl ? buildImgUrl(rawCover, SHINIGAMI_SOURCE) : rawCover,
     synopsis: item.description || 'Belum ada sinopsis.',
     latestChapterId: item.latest_chapter_id || null,
     latestChapterLabel:
       chNum !== undefined && chNum !== null && String(chNum) !== '' ? `Ch. ${chNum}` : 'Baca',
-    timeAgo: formatTimeAgo(item.latest_chapter_time || item.updated_at)
+    timeAgo: formatTimeAgo(item.latest_chapter_time || item.updated_at),
+    createdAt: item.created_at || null
   };
 }
 
@@ -155,7 +176,14 @@ async function fetchList({ type = 'ALL', q = '', page = 1 }, buildImgUrl) {
   }
 
   const hasNext = typeof meta.has_next === 'boolean' ? meta.has_next : rows.length >= limit;
-  return { items, hasNext, totalPages: null };
+
+  return {
+    items,
+    hasNext,
+    totalPages: null,
+    processTime: meta.process_time || null,
+    facets: body.facet && typeof body.facet === 'object' ? body.facet : null
+  };
 }
 
 async function fetchDetail(uuid, buildImgUrl) {
@@ -184,12 +212,16 @@ async function fetchDetail(uuid, buildImgUrl) {
   }));
 
   const taxObj = info.taxonomy && typeof info.taxonomy === 'object' ? info.taxonomy : {};
-  const rawGenres = [
-    ...extractNames(getTaxArray(taxObj, 'Genre')),
-    ...extractNames(getTaxArray(taxObj, 'Tag')),
-    ...extractNames(info.genres)
-  ];
-  const genres = Array.from(new Set(rawGenres));
+  const authors = Array.from(new Set(extractNames(getTaxArray(taxObj, 'Author'))));
+  const artists = Array.from(new Set(extractNames(getTaxArray(taxObj, 'Artist'))));
+  const genres = Array.from(
+    new Set([
+      ...extractNames(getTaxArray(taxObj, 'Genre')),
+      ...extractNames(getTaxArray(taxObj, 'Tag')),
+      ...extractNames(info.genres)
+    ])
+  );
+  const releaseType = extractNames(getTaxArray(taxObj, 'Type'))[0] || '';
   const rawCover = info.cover_image_url || info.cover_portrait_url || '';
 
   return {
@@ -197,15 +229,24 @@ async function fetchDetail(uuid, buildImgUrl) {
     title: info.title || 'Tanpa Judul',
     altTitle: info.alternative_title || '',
     type: normalizeType(extractNames(getTaxArray(taxObj, 'Format'))[0] || '', info.country_id),
+    countryId: info.country_id || '',
+    releaseType,
     status: normalizeStatus(info.status),
+    rank: info.rank ?? null,
+    rankingScore: info._rankingScore ?? null,
+    badgeText: info.badge_text || null,
+    isRecommended: Boolean(info.is_recommended),
     rating: info.user_rate ?? null,
     views: info.view_count ?? null,
     bookmarks: info.bookmark_count ?? null,
     releaseYear: info.release_year || '',
+    authors,
+    artists,
     genres,
     cover: buildImgUrl ? buildImgUrl(rawCover, SHINIGAMI_SOURCE) : rawCover,
     synopsis: info.description || 'Sinopsis belum tersedia.',
-    chapters
+    chapters,
+    createdAt: info.created_at || null
   };
 }
 
