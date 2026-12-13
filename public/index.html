@@ -6,19 +6,33 @@
     <title>DevilComic - Baca Manhwa, Manhua & Manga Sub Indo</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { background-color: #0b0c0f; color: #f3f4f6; font-family: 'Inter', 'Segoe UI', sans-serif; }
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #0b0c0f;
+            color: #f3f4f6;
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+        }
+        button:focus,
+        button:active,
+        a:focus,
+        a:active {
+            outline: none !important;
+            box-shadow: none !important;
+        }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .card-zoom:hover img { transform: scale(1.05); }
     </style>
 </head>
-<body class="min-h-screen flex flex-col pb-20 selection:bg-amber-500 selection:text-black">
+<body class="min-h-screen flex flex-col pb-20 selection:bg-amber-400 selection:text-black">
 
-    <!-- HEADER ATAS BERSIH (TIDAK BERTABRAKAN DI HP) -->
+    <!-- HEADER ATAS BERSIH -->
     <header class="bg-[#111318]/95 backdrop-blur-md border-b border-zinc-800/80 sticky top-0 z-40">
         <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-            <a href="#" onclick="switchView('home')" class="flex items-center gap-2 shrink-0">
-                <div class="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center font-black text-zinc-950 shadow-md">
+            <a href="#" onclick="event.preventDefault(); switchView('home');" class="flex items-center gap-2 shrink-0">
+                <div class="w-8 h-8 rounded-lg bg-amber-400 flex items-center justify-center font-black text-zinc-950 shadow-md">
                     D
                 </div>
                 <span class="text-lg font-extrabold tracking-tight text-white">
@@ -32,7 +46,7 @@
 
         <!-- Bar Pencarian -->
         <form onsubmit="submitSearch(event)" class="max-w-5xl mx-auto px-4 pb-3 flex gap-2">
-            <input type="text" id="searchInput" placeholder="Cari judul manhwa, manhua, manga..." 
+            <input type="text" id="searchInput" placeholder="Cari judul manhwa, manhua, manga..."
                 class="flex-grow bg-[#181a20] border border-zinc-800 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400">
             <button type="submit" class="bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-bold px-4 py-2 rounded-xl transition shrink-0">
                 Cari
@@ -40,7 +54,7 @@
         </form>
     </header>
 
-    <!-- TOAST EXP / LEVEL UP -->
+    <!-- TOAST EXP / LEVEL UP / NOTIF -->
     <div id="expToast" class="fixed top-20 right-4 z-50 hidden bg-[#181a20] border border-amber-400/60 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2">
         <span class="bg-amber-400 text-zinc-950 px-1.5 py-0.5 rounded font-black">+EXP</span>
         <span id="expToastText">Mendapatkan +25 EXP!</span>
@@ -49,20 +63,20 @@
     <!-- MAIN CONTENT -->
     <main class="max-w-5xl mx-auto px-3.5 py-4 flex-grow w-full">
 
-        <!-- ==================== 1. VIEW HOME (UPDATE TERBARU DI PALING ATAS) ==================== -->
+        <!-- ==================== 1. VIEW HOME ==================== -->
         <section id="view-home" class="space-y-4">
             <!-- Filter Chip Ala Shinigami -->
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-                <button onclick="filterType('ALL')" id="type-ALL" class="type-btn bg-amber-400 text-zinc-950 text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 transition">
+                <button type="button" onclick="filterType('ALL')" id="type-ALL" class="type-btn bg-amber-400 text-zinc-950 text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 transition">
                     <span>🔥</span> <span>Terbaru</span>
                 </button>
-                <button onclick="filterType('Manhwa')" id="type-Manhwa" class="type-btn bg-[#181a20] hover:bg-zinc-800 text-zinc-200 text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 border border-zinc-800/80 transition">
+                <button type="button" onclick="filterType('Manhwa')" id="type-Manhwa" class="type-btn bg-[#181a20] hover:bg-zinc-800 text-zinc-200 text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 border border-zinc-800/80 transition">
                     <span>🇰🇷</span> <span>Manhwa</span>
                 </button>
-                <button onclick="filterType('Manhua')" id="type-Manhua" class="type-btn bg-[#181a20] hover:bg-zinc-800 text-zinc-200 text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 border border-zinc-800/80 transition">
+                <button type="button" onclick="filterType('Manhua')" id="type-Manhua" class="type-btn bg-[#181a20] hover:bg-zinc-800 text-zinc-200 text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 border border-zinc-800/80 transition">
                     <span>🇨🇳</span> <span>Manhua</span>
                 </button>
-                <button onclick="filterType('Manga')" id="type-Manga" class="type-btn bg-[#181a20] hover:bg-zinc-800 text-zinc-200 text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 border border-zinc-800/80 transition">
+                <button type="button" onclick="filterType('Manga')" id="type-Manga" class="type-btn bg-[#181a20] hover:bg-zinc-800 text-zinc-200 text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 border border-zinc-800/80 transition">
                     <span>🇯🇵</span> <span>Manga</span>
                 </button>
             </div>
@@ -73,14 +87,14 @@
                 <span id="loadingIndicator" class="hidden text-amber-400 animate-pulse font-semibold">Memuat...</span>
             </div>
 
-            <!-- Grid Kartu Komik 2 Kolom di HP (Persis Shinigami) -->
+            <!-- Grid Kartu Komik 2 Kolom di HP -->
             <div id="latestComicsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
 
             <!-- Pagination -->
             <div class="flex items-center justify-center gap-3 pt-4">
-                <button id="prevPageBtn" onclick="changePage(-1)" class="bg-[#181a20] hover:bg-amber-400 hover:text-zinc-950 disabled:opacity-40 text-xs font-semibold px-4 py-2 rounded-xl border border-zinc-800 transition">&larr; Prev</button>
+                <button type="button" id="prevPageBtn" onclick="changePage(-1)" class="bg-[#181a20] hover:bg-amber-400 hover:text-zinc-950 disabled:opacity-40 text-xs font-semibold px-4 py-2 rounded-xl border border-zinc-800 transition">&larr; Prev</button>
                 <span id="pageIndicator" class="text-xs font-bold text-zinc-300">Halaman 1</span>
-                <button id="nextPageBtn" onclick="changePage(1)" class="bg-[#181a20] hover:bg-amber-400 hover:text-zinc-950 text-xs font-semibold px-4 py-2 rounded-xl border border-zinc-800 transition">Next &rarr;</button>
+                <button type="button" id="nextPageBtn" onclick="changePage(1)" class="bg-[#181a20] hover:bg-amber-400 hover:text-zinc-950 text-xs font-semibold px-4 py-2 rounded-xl border border-zinc-800 transition">Next &rarr;</button>
             </div>
         </section>
 
@@ -99,9 +113,9 @@
                 <h2 class="text-base font-bold text-white mb-1">Komunitas Pembaca</h2>
                 <p class="text-xs text-zinc-400 mb-3">Diskusi chapter, teori, atau request komik (+15 EXP).</p>
                 <form onsubmit="submitCommunityPost(event)" class="space-y-2.5">
-                    <input type="text" id="postTagInput" placeholder="Judul komik / topik (opsional)" 
+                    <input type="text" id="postTagInput" placeholder="Judul komik / topik (opsional)"
                         class="w-full bg-[#1c1f27] border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
-                    <textarea id="postContentInput" rows="3" required placeholder="Tulis diskusi kamu di sini..." 
+                    <textarea id="postContentInput" rows="3" required placeholder="Tulis diskusi kamu di sini..."
                         class="w-full bg-[#1c1f27] border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-amber-400"></textarea>
                     <div class="flex items-center justify-between gap-2">
                         <span id="communityUserHint" class="text-[11px] text-zinc-400 truncate">Posting sebagai Pengunjung</span>
@@ -118,7 +132,21 @@
         <section id="view-profile" class="hidden max-w-2xl mx-auto space-y-5">
             <div class="bg-[#14161c] border border-zinc-800 rounded-2xl p-5">
                 <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4">
-                    <img id="profileAvatar" src="" class="w-20 h-20 rounded-2xl object-cover border-2 border-amber-400 shrink-0">
+                    <!-- Avatar + Ganti Foto dari Galeri -->
+                    <div class="flex flex-col items-center gap-2 shrink-0">
+                        <div class="relative">
+                            <img id="profileAvatar" src="" alt="Foto Profil" class="w-20 h-20 rounded-2xl object-cover border-2 border-amber-400 bg-zinc-900">
+                            <button type="button" onclick="triggerAvatarUpload()" title="Ganti Foto dari Galeri"
+                                class="absolute -bottom-1.5 -right-1.5 bg-amber-400 hover:bg-amber-300 text-zinc-950 text-[10px] font-extrabold px-2 py-0.5 rounded-lg shadow">
+                                Galeri
+                            </button>
+                        </div>
+                        <input type="file" id="avatarFileInput" accept="image/*" class="hidden" onchange="handleAvatarFileChange(event)">
+                        <button type="button" onclick="triggerAvatarUpload()" class="text-[11px] text-amber-400 hover:underline font-semibold">
+                            Pilih dari Galeri
+                        </button>
+                    </div>
+
                     <div class="flex-grow text-center sm:text-left space-y-2 w-full">
                         <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                             <h2 id="profileDisplayName" class="text-lg sm:text-xl font-extrabold text-white">Pembaca</h2>
@@ -136,7 +164,7 @@
                         </div>
 
                         <form onsubmit="saveCustomNickname(event)" class="pt-2 flex gap-2">
-                            <input type="text" id="nicknameInput" maxlength="24" required placeholder="Ganti nama tampilan..." 
+                            <input type="text" id="nicknameInput" maxlength="24" required placeholder="Ganti nama tampilan..."
                                 class="flex-grow bg-[#1c1f27] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
                             <button type="submit" class="bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-bold px-4 py-2 rounded-xl shrink-0">
                                 Simpan
@@ -170,7 +198,7 @@
             <div class="bg-[#14161c] border border-zinc-800 rounded-2xl p-4 space-y-3">
                 <div class="flex items-center justify-between">
                     <h3 class="text-xs font-bold text-white uppercase tracking-wider">Riwayat Baca Terakhir</h3>
-                    <button onclick="clearReadHistory()" class="text-[11px] text-rose-400 hover:underline">Hapus</button>
+                    <button type="button" onclick="clearReadHistory()" class="text-[11px] text-rose-400 hover:underline">Hapus</button>
                 </div>
                 <div id="readHistoryList" class="space-y-2"></div>
             </div>
@@ -178,7 +206,7 @@
 
         <!-- ==================== 5. VIEW DETAIL KOMIK ==================== -->
         <section id="view-detail" class="hidden space-y-5">
-            <button onclick="switchView('home')" class="text-xs text-amber-400 hover:underline flex items-center gap-1 font-semibold">
+            <button type="button" onclick="switchView('home')" class="text-xs text-amber-400 hover:underline flex items-center gap-1 font-semibold">
                 &larr; Kembali ke Beranda
             </button>
 
@@ -192,7 +220,7 @@
             <div class="bg-[#14161c] border border-zinc-800 rounded-2xl p-4 space-y-3">
                 <h3 class="text-sm font-bold">Komentar (<span id="detailCommentCount">0</span>)</h3>
                 <form onsubmit="submitComment(event, 'series')" class="flex gap-2">
-                    <input type="text" id="seriesCommentInput" required placeholder="Tulis komentar (+15 EXP)..." 
+                    <input type="text" id="seriesCommentInput" required placeholder="Tulis komentar (+15 EXP)..."
                         class="flex-grow bg-[#1c1f27] border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
                     <button type="submit" class="bg-amber-400 text-zinc-950 text-xs font-bold px-4 py-2 rounded-xl shrink-0">Kirim</button>
                 </form>
@@ -204,13 +232,13 @@
         <section id="view-reader" class="hidden max-w-2xl mx-auto space-y-4">
             <div class="bg-[#14161c] border border-zinc-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div class="min-w-0">
-                    <button id="readerBackBtn" class="text-[11px] text-amber-400 hover:underline block font-semibold">&larr; Detail Komik</button>
+                    <button type="button" id="readerBackBtn" class="text-[11px] text-amber-400 hover:underline block font-semibold">&larr; Detail Komik</button>
                     <h2 id="readerTitle" class="text-xs sm:text-sm font-bold text-white truncate">Memuat Chapter...</h2>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <button id="prevChapBtn" class="bg-[#1e212b] hover:bg-amber-400 hover:text-zinc-950 disabled:opacity-40 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition">&larr;</button>
+                    <button type="button" id="prevChapBtn" class="bg-[#1e212b] hover:bg-amber-400 hover:text-zinc-950 disabled:opacity-40 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition">&larr;</button>
                     <select id="chapterSelect" onchange="jumpToChapter(this.value)" class="bg-[#1e212b] border border-zinc-700 text-xs rounded-lg px-2 py-1.5 text-white max-w-[120px]"></select>
-                    <button id="nextChapBtn" class="bg-[#1e212b] hover:bg-amber-400 hover:text-zinc-950 disabled:opacity-40 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition">&rarr;</button>
+                    <button type="button" id="nextChapBtn" class="bg-[#1e212b] hover:bg-amber-400 hover:text-zinc-950 disabled:opacity-40 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition">&rarr;</button>
                 </div>
             </div>
 
@@ -219,12 +247,12 @@
 
             <!-- Like & Navigasi Bawah -->
             <div class="bg-[#14161c] border border-zinc-800 rounded-2xl p-3.5 flex items-center justify-between gap-2">
-                <button onclick="toggleChapterLike()" class="flex items-center gap-1.5 bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/30 px-3.5 py-2 rounded-xl text-xs font-bold transition">
+                <button type="button" onclick="toggleChapterLike()" class="flex items-center gap-1.5 bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/30 px-3.5 py-2 rounded-xl text-xs font-bold transition">
                     <span>♥</span> <span id="chapterLikeText">Suka (0)</span>
                 </button>
                 <div class="flex items-center gap-2">
-                    <button id="prevChapBottomBtn" class="bg-[#1e212b] disabled:opacity-40 text-xs font-semibold px-3 py-2 rounded-xl">&larr; Prev</button>
-                    <button id="nextChapBottomBtn" class="bg-amber-400 text-zinc-950 disabled:opacity-40 text-xs font-bold px-3.5 py-2 rounded-xl">Next &rarr;</button>
+                    <button type="button" id="prevChapBottomBtn" class="bg-[#1e212b] disabled:opacity-40 text-xs font-semibold px-3 py-2 rounded-xl">&larr; Prev</button>
+                    <button type="button" id="nextChapBottomBtn" class="bg-amber-400 text-zinc-950 disabled:opacity-40 text-xs font-bold px-3.5 py-2 rounded-xl">Next &rarr;</button>
                 </div>
             </div>
 
@@ -232,7 +260,7 @@
             <div class="bg-[#14161c] border border-zinc-800 rounded-2xl p-4 space-y-3">
                 <h3 class="text-sm font-bold">Komentar Chapter (<span id="chapterCommentCount">0</span>)</h3>
                 <form onsubmit="submitComment(event, 'chapter')" class="flex gap-2">
-                    <input type="text" id="chapterCommentInput" required placeholder="Bahas chapter ini (+15 EXP)..." 
+                    <input type="text" id="chapterCommentInput" required placeholder="Bahas chapter ini (+15 EXP)..."
                         class="flex-grow bg-[#1c1f27] border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
                     <button type="submit" class="bg-amber-400 text-zinc-950 text-xs font-bold px-4 py-2 rounded-xl shrink-0">Kirim</button>
                 </form>
@@ -242,35 +270,35 @@
 
     </main>
 
-    <!-- BOTTOM NAVIGATION BAR PERSIS SHINIGAMI -->
+    <!-- BOTTOM NAVIGATION BAR -->
     <nav class="fixed bottom-0 inset-x-0 z-50 bg-[#111318]/95 backdrop-blur-md border-t border-zinc-800/90">
         <div class="max-w-lg mx-auto grid grid-cols-5 h-16">
-            <button onclick="switchView('home')" id="bnav-home" class="bnav-btn flex flex-col items-center justify-center gap-1 text-amber-400 relative">
+            <button type="button" onclick="switchView('home')" id="bnav-home" class="bnav-btn flex flex-col items-center justify-center gap-1 text-amber-400 relative">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
                 <span class="text-[10px] font-bold">Home</span>
                 <span class="active-bar w-5 h-0.5 bg-amber-400 rounded-full"></span>
             </button>
 
-            <button onclick="filterTypeAndHome('Manhwa')" id="bnav-komik" class="bnav-btn flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-200 relative">
+            <button type="button" onclick="filterTypeAndHome('Manhwa')" id="bnav-komik" class="bnav-btn flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-200 relative">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
                 <span class="text-[10px] font-medium">Komik</span>
                 <span class="active-bar hidden w-5 h-0.5 bg-amber-400 rounded-full"></span>
             </button>
 
-            <button onclick="switchView('bookmark')" id="bnav-bookmark" class="bnav-btn flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-200 relative">
+            <button type="button" onclick="switchView('bookmark')" id="bnav-bookmark" class="bnav-btn flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-200 relative">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
                 <span class="text-[10px] font-medium">Pustaka</span>
                 <span id="bookmarkCountBadge" class="absolute top-1.5 right-4 bg-amber-400 text-zinc-950 text-[9px] font-black px-1 rounded-full">0</span>
                 <span class="active-bar hidden w-5 h-0.5 bg-amber-400 rounded-full"></span>
             </button>
 
-            <button onclick="switchView('community')" id="bnav-community" class="bnav-btn flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-200 relative">
+            <button type="button" onclick="switchView('community')" id="bnav-community" class="bnav-btn flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-200 relative">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg>
                 <span class="text-[10px] font-medium">Komunitas</span>
                 <span class="active-bar hidden w-5 h-0.5 bg-amber-400 rounded-full"></span>
             </button>
 
-            <button onclick="switchView('profile')" id="bnav-profile" class="bnav-btn flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-200 relative">
+            <button type="button" onclick="switchView('profile')" id="bnav-profile" class="bnav-btn flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-200 relative">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                 <span class="text-[10px] font-medium">Profil</span>
                 <span class="active-bar hidden w-5 h-0.5 bg-amber-400 rounded-full"></span>
@@ -285,7 +313,7 @@
 
     <script>
         // =========================================================================
-        // 1. KONFIGURASI FIREBASE MILIKMU
+        // 1. KONFIGURASI FIREBASE
         // =========================================================================
         const firebaseConfig = {
             apiKey: "AIzaSyC5XidpdMUO1EmusbM8NTyzWhKwejItQZU",
@@ -312,7 +340,7 @@
         }
 
         // =========================================================================
-        // 2. STATE, PROFIL, LEVEL & ROLE
+        // 2. STATE, PROFIL, FOTO GALERI, LEVEL & ROLE
         // =========================================================================
         let activeTypeFilter = 'ALL';
         let activeSearchQuery = '';
@@ -323,12 +351,19 @@
 
         const fallbackCover = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='420' viewBox='0 0 300 420'%3E%3Crect fill='%23181a20' width='300' height='420'/%3E%3Ctext fill='%23fbbf24' font-family='sans-serif' font-size='18' font-weight='bold' x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle'%3EDEVILCOMIC%3C/text%3E%3C/svg%3E";
 
+        function clearFocusState() {
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+        }
+
         function getStore(key, fallback) {
             try { return JSON.parse(localStorage.getItem(key)) || fallback; }
             catch { return fallback; }
         }
         function setStore(key, val) {
-            localStorage.setItem(key, JSON.stringify(val));
+            try { localStorage.setItem(key, JSON.stringify(val)); }
+            catch (e) { console.warn("Storage limit:", e); }
         }
 
         function getAccountId() {
@@ -338,10 +373,11 @@
         function getUserProfileData() {
             const key = `dc_profile_${getAccountId()}`;
             const defaultName = currentUser ? currentUser.displayName : 'Pembaca Tamu';
-            const defaultAvatar = currentUser ? currentUser.photoURL : `https://ui-avatars.com/api/?name=${encodeURIComponent(defaultName)}&background=f59e0b&color=000`;
+            const defaultAvatar = currentUser?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(defaultName)}&background=fbbf24&color=000`;
             return getStore(key, {
                 nickname: defaultName,
                 avatar: defaultAvatar,
+                customAvatar: false,
                 exp: 0,
                 readChapterIds: [],
                 commentsCount: 0,
@@ -354,6 +390,73 @@
             setStore(key, data);
             if (useFirebase && db && currentUser) {
                 db.collection('users').doc(currentUser.uid).set(data, { merge: true }).catch(() => {});
+            }
+        }
+
+        function triggerAvatarUpload() {
+            clearFocusState();
+            const input = document.getElementById('avatarFileInput');
+            if (input) {
+                input.value = '';
+                input.click();
+            }
+        }
+
+        function compressImageFileToDataUrl(file, maxSize = 256, quality = 0.82) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error("Format gambar tidak didukung."));
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > height) {
+                            if (width > maxSize) {
+                                height = Math.round((height * maxSize) / width);
+                                width = maxSize;
+                            }
+                        } else {
+                            if (height > maxSize) {
+                                width = Math.round((width * maxSize) / height);
+                                height = maxSize;
+                            }
+                        }
+
+                        canvas.width = Math.max(1, width);
+                        canvas.height = Math.max(1, height);
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleAvatarFileChange(event) {
+            const file = event.target?.files?.[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showExpToast("Pilih file gambar dari galeri!");
+                return;
+            }
+
+            try {
+                const avatarDataUrl = await compressImageFileToDataUrl(file, 256, 0.82);
+                const profile = getUserProfileData();
+                profile.avatar = avatarDataUrl;
+                profile.customAvatar = true;
+                saveUserProfileData(profile);
+                renderAuthUI();
+                renderProfileView();
+                showExpToast("Foto profil dari galeri tersimpan!");
+            } catch (err) {
+                showExpToast(err.message || "Gagal memuat foto");
             }
         }
 
@@ -411,12 +514,13 @@
 
         function saveCustomNickname(e) {
             e.preventDefault();
+            clearFocusState();
             const newName = document.getElementById('nicknameInput').value.trim();
             if (!newName) return;
             const profile = getUserProfileData();
             profile.nickname = newName;
-            if (!currentUser) {
-                profile.avatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(newName)}&background=f59e0b&color=000`;
+            if (!profile.customAvatar && !currentUser) {
+                profile.avatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(newName)}&background=fbbf24&color=000`;
             }
             saveUserProfileData(profile);
             renderAuthUI();
@@ -429,7 +533,12 @@
             const info = calculateLevelInfo(profile.exp || 0);
             const bookmarks = getBookmarkList();
 
-            document.getElementById('profileAvatar').src = profile.avatar;
+            const avatarEl = document.getElementById('profileAvatar');
+            avatarEl.src = profile.avatar || fallbackCover;
+            avatarEl.onerror = () => {
+                avatarEl.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.nickname || 'User')}&background=fbbf24&color=000`;
+            };
+
             document.getElementById('profileDisplayName').textContent = profile.nickname;
             document.getElementById('nicknameInput').value = profile.nickname;
 
@@ -467,6 +576,7 @@
         }
 
         function clearReadHistory() {
+            clearFocusState();
             const profile = getUserProfileData();
             profile.history = [];
             saveUserProfileData(profile);
@@ -485,6 +595,7 @@
         }
 
         async function loginWithGoogle() {
+            clearFocusState();
             if (!useFirebase || !auth) return;
             const provider = new firebase.auth.GoogleAuthProvider();
             try {
@@ -495,6 +606,7 @@
         }
 
         async function logoutGoogle() {
+            clearFocusState();
             if (useFirebase && auth) {
                 await auth.signOut();
             }
@@ -509,16 +621,16 @@
             if (currentUser) {
                 area.innerHTML = `
                     <div class="flex items-center gap-2 bg-[#181a20] border border-zinc-800 pl-2 pr-2.5 py-1 rounded-full">
-                        <button onclick="switchView('profile')" class="flex items-center gap-2 text-left">
-                            <img src="${profile.avatar}" class="w-6 h-6 rounded-full object-cover">
+                        <button type="button" onclick="switchView('profile')" class="flex items-center gap-2 text-left">
+                            <img src="${profile.avatar}" onerror="this.src='${fallbackCover}'" class="w-6 h-6 rounded-full object-cover">
                             <span class="text-xs font-bold text-amber-400">Lv.${info.level}</span>
                         </button>
-                        <button onclick="logoutGoogle()" class="text-[11px] text-rose-400 font-semibold ml-1">Keluar</button>
+                        <button type="button" onclick="logoutGoogle()" class="text-[11px] text-rose-400 font-semibold ml-1">Keluar</button>
                     </div>
                 `;
             } else {
                 area.innerHTML = `
-                    <button onclick="loginWithGoogle()" class="flex items-center gap-1.5 bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs px-3 py-1.5 rounded-full transition shadow">
+                    <button type="button" onclick="loginWithGoogle()" class="flex items-center gap-1.5 bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs px-3 py-1.5 rounded-full transition shadow">
                         <span class="text-indigo-600 font-black">G</span> <span>Login</span>
                     </button>
                 `;
@@ -527,9 +639,10 @@
         }
 
         // =========================================================================
-        // 4. NAVIGASI BOTTOM BAR & KATALOG KOMIK ALA SHINIGAMI
+        // 4. NAVIGASI BOTTOM BAR & KATALOG KOMIK
         // =========================================================================
         function switchView(viewName) {
+            clearFocusState();
             ['home', 'bookmark', 'community', 'profile', 'detail', 'reader'].forEach(v => {
                 document.getElementById(`view-${v}`).classList.add('hidden');
             });
@@ -550,7 +663,7 @@
                 if (bar) bar.classList.remove('hidden');
             }
 
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.scrollTo(0, 0);
 
             if (viewName === 'bookmark') renderBookmarks();
             if (viewName === 'community') renderCommunityFeed();
@@ -558,6 +671,7 @@
         }
 
         function filterTypeAndHome(type) {
+            clearFocusState();
             switchView('home');
             filterType(type);
         }
@@ -584,6 +698,7 @@
 
                 if (json.status !== 'ok') {
                     grid.innerHTML = `<p class="col-span-full text-center text-rose-400 py-10 text-xs">${json.message}</p>`;
+                    clearFocusState();
                     return;
                 }
 
@@ -592,6 +707,7 @@
             } catch (err) {
                 loader.classList.add('hidden');
                 grid.innerHTML = `<p class="col-span-full text-center text-rose-400 py-10 text-xs">Error: ${err.message}</p>`;
+                clearFocusState();
             }
         }
 
@@ -602,10 +718,10 @@
 
             if (currentComics.length === 0) {
                 grid.innerHTML = '<p class="col-span-full text-center text-zinc-400 py-10 text-xs">Tidak ada komik ditemukan.</p>';
+                clearFocusState();
                 return;
             }
 
-            // Kartu Komik Ala Shinigami: Poster + Bendera Pojok Kanan Bawah + Judul + Kotak Ch. X & Waktu di Bawah
             grid.innerHTML = currentComics.map(comic => `
                 <div class="bg-[#14161c] border border-zinc-800/90 rounded-2xl overflow-hidden flex flex-col card-zoom">
                     <div onclick="openComicDetail('${comic.id}')" class="relative aspect-[3/4] bg-zinc-900 overflow-hidden cursor-pointer">
@@ -623,7 +739,7 @@
                             ${comic.title}
                         </h3>
 
-                        <button onclick="${comic.latestChapterId ? `openReader('${comic.id}', '${comic.latestChapterId}')` : `openComicDetail('${comic.id}')`}" 
+                        <button type="button" onclick="${comic.latestChapterId ? `openReader('${comic.id}', '${comic.latestChapterId}')` : `openComicDetail('${comic.id}')`}"
                             class="w-full bg-[#1d2029] hover:bg-amber-400/20 border border-zinc-800 hover:border-amber-400/50 rounded-xl px-2.5 py-2 flex items-center justify-between text-xs transition group">
                             <span class="font-bold text-zinc-200 group-hover:text-amber-300 truncate">${comic.latestChapterLabel}</span>
                             <span class="text-[10px] text-zinc-400 shrink-0 ml-1">${comic.timeAgo}</span>
@@ -631,9 +747,12 @@
                     </div>
                 </div>
             `).join('');
+
+            clearFocusState();
         }
 
         function filterType(type) {
+            clearFocusState();
             activeTypeFilter = type;
             currentPage = 1;
             document.querySelectorAll('.type-btn').forEach(btn => {
@@ -653,6 +772,7 @@
 
         function submitSearch(e) {
             e.preventDefault();
+            clearFocusState();
             activeSearchQuery = document.getElementById('searchInput').value.trim();
             currentPage = 1;
             switchView('home');
@@ -664,8 +784,9 @@
 
         function changePage(delta) {
             if (currentPage + delta < 1) return;
+            clearFocusState();
             currentPage += delta;
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.scrollTo(0, 0);
             loadComics();
         }
 
@@ -673,6 +794,7 @@
         // 5. DETAIL KOMIK & DAFTAR CHAPTER
         // =========================================================================
         async function openComicDetail(comicId) {
+            clearFocusState();
             switchView('detail');
             const detailCard = document.getElementById('comicDetailCard');
             const chapContainer = document.getElementById('chapterListContainer');
@@ -706,14 +828,14 @@
                             <p class="text-xs text-zinc-400 leading-relaxed max-h-28 overflow-y-auto">${activeComic.synopsis}</p>
                             <div class="pt-1 flex flex-wrap gap-2">
                                 ${activeComic.chapters.length > 0 ? `
-                                    <button onclick="openReader('${activeComic.id}', '${activeComic.chapters[0].id}')" class="bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-bold px-4 py-2 rounded-xl transition">
+                                    <button type="button" onclick="openReader('${activeComic.id}', '${activeComic.chapters[0].id}')" class="bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-bold px-4 py-2 rounded-xl transition">
                                         Baca Terbaru (${activeComic.chapters[0].title})
                                     </button>
                                 ` : ''}
-                                <button onclick="toggleBookmarkObj('${activeComic.id}')" class="bg-[#1e212b] border border-zinc-700 text-xs font-semibold px-3.5 py-2 rounded-xl">
+                                <button type="button" onclick="toggleBookmarkObj('${activeComic.id}')" class="bg-[#1e212b] border border-zinc-700 text-xs font-semibold px-3.5 py-2 rounded-xl">
                                     ${saved ? '✓ Di Pustaka' : '+ Pustaka'}
                                 </button>
-                                <button onclick="toggleSeriesLike()" class="bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-semibold px-3.5 py-2 rounded-xl">
+                                <button type="button" onclick="toggleSeriesLike()" class="bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-semibold px-3.5 py-2 rounded-xl">
                                     ♥ ${likes}
                                 </button>
                             </div>
@@ -722,7 +844,7 @@
                 `;
 
                 chapContainer.innerHTML = activeComic.chapters.map(ch => `
-                    <button onclick="openReader('${activeComic.id}', '${ch.id}')" class="flex items-center justify-between bg-[#1a1d26] hover:bg-amber-400/15 border border-zinc-800 p-2.5 rounded-xl text-left transition">
+                    <button type="button" onclick="openReader('${activeComic.id}', '${ch.id}')" class="flex items-center justify-between bg-[#1a1d26] hover:bg-amber-400/15 border border-zinc-800 p-2.5 rounded-xl text-left transition">
                         <div class="min-w-0 pr-2">
                             <p class="text-xs font-bold text-zinc-200 truncate">${ch.title}</p>
                             <p class="text-[10px] text-zinc-500">${ch.group} &bull; ${ch.date}</p>
@@ -743,6 +865,7 @@
         // 6. READER VERTIKAL + EXP
         // =========================================================================
         async function openReader(comicId, chapterId) {
+            clearFocusState();
             if (!activeComic || activeComic.id !== comicId) {
                 await openComicDetail(comicId);
             }
@@ -815,6 +938,7 @@
         }
 
         function jumpToChapter(chapId) {
+            clearFocusState();
             if (activeComic && chapId) openReader(activeComic.id, chapId);
         }
 
@@ -831,6 +955,7 @@
         }
 
         function toggleBookmarkObj(id) {
+            clearFocusState();
             const item = (activeComic && activeComic.id === id) ? activeComic : currentComics.find(c => c.id === id);
             if (!item) return;
             const key = currentUser ? `dc_bm_${currentUser.uid}` : 'dc_bm_guest';
@@ -880,6 +1005,7 @@
         }
 
         function toggleSeriesLike() {
+            clearFocusState();
             if (!activeComic) return;
             const likesMap = getStore('dc_likes', {});
             const key = `series_${activeComic.id}`;
@@ -889,6 +1015,7 @@
         }
 
         function toggleChapterLike() {
+            clearFocusState();
             if (!activeChapter) return;
             const likesMap = getStore('dc_likes', {});
             const key = `chap_${activeChapter.id}`;
@@ -905,6 +1032,7 @@
 
         function submitComment(e, scope) {
             e.preventDefault();
+            clearFocusState();
             const inputId = scope === 'series' ? 'seriesCommentInput' : 'chapterCommentInput';
             const targetId = scope === 'series' ? activeComic?.id : activeChapter?.id;
             const text = document.getElementById(inputId).value.trim();
@@ -946,7 +1074,7 @@
 
             listEl.innerHTML = list.map(c => `
                 <div class="flex gap-2.5 bg-[#1a1d26] p-3 rounded-xl border border-zinc-800/80">
-                    <img src="${c.avatar}" class="w-7 h-7 rounded-full shrink-0">
+                    <img src="${c.avatar}" onerror="this.src='${fallbackCover}'" class="w-7 h-7 rounded-full object-cover shrink-0">
                     <div class="min-w-0 flex-grow">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-1.5 min-w-0">
@@ -963,6 +1091,7 @@
 
         function submitCommunityPost(e) {
             e.preventDefault();
+            clearFocusState();
             const tag = document.getElementById('postTagInput').value.trim();
             const content = document.getElementById('postContentInput').value.trim();
             if (!content) return;
@@ -992,6 +1121,7 @@
         }
 
         function likeCommunityPost(postId) {
+            clearFocusState();
             const posts = getStore('dc_community_posts', []);
             const target = posts.find(p => p.id === postId);
             if (target) {
@@ -1008,7 +1138,7 @@
                     author: 'Admin DevilComic',
                     role: 'Shadow Monarch',
                     badgeClass: 'bg-rose-500/20 text-rose-400 border-rose-500/40',
-                    avatar: 'https://ui-avatars.com/api/?name=Admin&background=f59e0b&color=000',
+                    avatar: 'https://ui-avatars.com/api/?name=Admin&background=fbbf24&color=000',
                     tag: 'Info',
                     content: 'Selamat datang di DevilComic! Rajin baca chapter dan berdiskusi untuk menaikkan Level & Role kamu.',
                     likes: 12,
@@ -1020,7 +1150,7 @@
                 <div class="bg-[#14161c] border border-zinc-800 rounded-2xl p-4 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2.5 min-w-0">
-                            <img src="${p.avatar}" class="w-8 h-8 rounded-full shrink-0">
+                            <img src="${p.avatar}" onerror="this.src='${fallbackCover}'" class="w-8 h-8 rounded-full object-cover shrink-0">
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5">
                                     <span class="text-xs font-bold text-white truncate">${p.author}</span>
@@ -1032,7 +1162,7 @@
                         ${p.tag ? `<span class="bg-[#1c1f27] text-amber-400 text-[10px] font-bold px-2.5 py-1 rounded-lg border border-zinc-800 shrink-0"># ${p.tag}</span>` : ''}
                     </div>
                     <p class="text-xs sm:text-sm text-zinc-200 leading-relaxed whitespace-pre-line">${p.content}</p>
-                    <button onclick="likeCommunityPost(${p.id})" class="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1 pt-1 font-semibold">
+                    <button type="button" onclick="likeCommunityPost(${p.id})" class="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1 pt-1 font-semibold">
                         ♥ Suka (${p.likes || 0})
                     </button>
                 </div>
