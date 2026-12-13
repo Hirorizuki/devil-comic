@@ -56,6 +56,8 @@ module.exports = async (req, res) => {
         page: pageNum,
         totalPages: result.totalPages,
         hasNext: result.hasNext,
+        processTime: result.processTime || null,
+        facets: result.facets || null,
         data: result.items
       });
     }
