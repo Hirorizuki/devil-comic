@@ -1,10 +1,41 @@
 const axios = require('axios');
-const shinigamiScraper = require('./scrapers/shinigami');
+
+let shinigamiScraper = null;
+try {
+  shinigamiScraper = require('./scrapers/shinigami');
+} catch (e) {
+  try {
+    shinigamiScraper = require('./shinigami');
+  } catch (_) {
+    shinigamiScraper = null;
+  }
+}
 
 const MANGADEX_API = 'https://api.mangadex.org';
 const UPLOADS_URL = 'https://uploads.mangadex.org';
+const DEFAULT_REFERER = 'https://s1.shinigami.mx/';
+const DEFAULT_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36';
 
-function proxyImg(rawUrl, referer = shinigamiScraper.SHINIGAMI_SOURCE) {
+function formatTimeAgo(dateInput) {
+  if (shinigamiScraper && typeof shinigamiScraper.formatTimeAgo === 'function') {
+    return shinigamiScraper.formatTimeAgo(dateInput);
+  }
+  if (!dateInput) return 'Baru';
+  const ts = new Date(dateInput).getTime();
+  if (Number.isNaN(ts)) return String(dateInput);
+  const diffSec = Math.floor((Date.now() - ts) / 1000);
+  if (diffSec < 60) return 'Baru saja';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} mnt`;
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) return `${diffHour} jam`;
+  const diffDay = Math.floor(diffHour / 24);
+  if (diffDay < 30) return `${diffDay} hari`;
+  return `${Math.floor(diffDay / 30)} bln`;
+}
+
+function proxyImg(rawUrl, referer = DEFAULT_REFERER) {
   if (!rawUrl || !/^https?:\/\//i.test(String(rawUrl).trim())) return '';
   return `/api/comic?action=image&url=${encodeURIComponent(String(rawUrl).trim())}&ref=${encodeURIComponent(referer)}`;
 }
@@ -30,7 +61,7 @@ async function fetchMangaDexFallbackList(type, q, page = 1) {
   if (type === 'Manga') params['originalLanguage[]'] = ['ja'];
 
   const res = await axios.get(`${MANGADEX_API}/manga`, { params, timeout: 12000 });
-  const rawList = res.data?.data || [];
+  const rawList = Array.isArray(res.data?.data) ? res.data.data : [];
   const total = Number(res.data?.total) || 0;
   const totalPages = total > 0 ? Math.ceil(total / limit) : null;
 
@@ -59,7 +90,7 @@ async function fetchMangaDexFallbackList(type, q, page = 1) {
       synopsis: attr.description?.id || attr.description?.en || 'Belum ada sinopsis.',
       latestChapterId: null,
       latestChapterLabel: attr.lastChapter ? `Ch. ${attr.lastChapter}` : 'Baca',
-      timeAgo: shinigamiScraper.formatTimeAgo(attr.updatedAt)
+      timeAgo: formatTimeAgo(attr.updatedAt)
     };
   });
 
@@ -72,16 +103,19 @@ module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
-  const { action, id, q, type = 'ALL', page = 1, url, ref } = req.query;
+  const query = req.query || {};
+  const { action, id, q, type = 'ALL', page = 1, url, ref } = query;
 
   try {
     if (action === 'image' && url) {
-      const targetImg = decodeURIComponent(url);
-      const refererHeader = ref ? decodeURIComponent(ref) : shinigamiScraper.SHINIGAMI_SOURCE;
+      const targetImg = decodeURIComponent(String(url));
+      const refererHeader = ref ? decodeURIComponent(String(ref)) : DEFAULT_REFERER;
+      const ua = shinigamiScraper?.HEADERS?.['User-Agent'] || DEFAULT_UA;
+
       const imgRes = await axios.get(targetImg, {
         responseType: 'arraybuffer',
         headers: {
-          'User-Agent': shinigamiScraper.HEADERS['User-Agent'],
+          'User-Agent': ua,
           Referer: refererHeader,
           Origin: 'https://s1.shinigami.mx'
         },
@@ -97,13 +131,18 @@ module.exports = async (req, res) => {
       let result = { items: [], hasNext: false, totalPages: null };
       let source = 'shinigami';
 
-      try {
-        result = await shinigamiScraper.fetchList({ type, q, page: pageNum }, proxyImg);
-        if (!result.items.length && pageNum === 1) {
+      if (shinigamiScraper && typeof shinigamiScraper.fetchList === 'function') {
+        try {
+          result = await shinigamiScraper.fetchList({ type, q, page: pageNum }, proxyImg);
+          if (!Array.isArray(result.items) || (!result.items.length && pageNum === 1)) {
+            result = await fetchMangaDexFallbackList(type, q, pageNum);
+            source = 'mangadex-fallback';
+          }
+        } catch (_) {
           result = await fetchMangaDexFallbackList(type, q, pageNum);
           source = 'mangadex-fallback';
         }
-      } catch (_) {
+      } else {
         result = await fetchMangaDexFallbackList(type, q, pageNum);
         source = 'mangadex-fallback';
       }
@@ -112,15 +151,15 @@ module.exports = async (req, res) => {
         status: 'ok',
         source,
         page: pageNum,
-        totalPages: result.totalPages,
-        hasNext: result.hasNext,
-        data: result.items
+        totalPages: result.totalPages || null,
+        hasNext: Boolean(result.hasNext),
+        data: Array.isArray(result.items) ? result.items : []
       });
     }
 
     if (action === 'detail' && id) {
-      const decodedId = decodeURIComponent(id);
-      if (/^[0-9a-f-]{20,}$/i.test(decodedId)) {
+      const decodedId = decodeURIComponent(String(id));
+      if (/^[0-9a-f-]{20,}$/i.test(decodedId) && shinigamiScraper?.fetchDetail) {
         const detail = await shinigamiScraper.fetchDetail(decodedId, proxyImg);
         return res.status(200).json({ status: 'ok', data: detail });
       }
@@ -147,13 +186,13 @@ module.exports = async (req, res) => {
         title: ch.attributes?.chapter ? `Chapter ${ch.attributes.chapter}` : 'Chapter',
         lang: 'ID',
         group: 'MangaDex',
-        date: shinigamiScraper.formatTimeAgo(ch.attributes?.publishAt)
+        date: formatTimeAgo(ch.attributes?.publishAt)
       }));
 
       return res.status(200).json({
         status: 'ok',
         data: {
-          id: item.id,
+          id: item?.id || decodedId,
           title,
           altTitle: '',
           type: 'Manga',
@@ -171,8 +210,8 @@ module.exports = async (req, res) => {
     }
 
     if (action === 'chapter' && id) {
-      const decodedId = decodeURIComponent(id);
-      if (/^[0-9a-f-]{20,}$/i.test(decodedId)) {
+      const decodedId = decodeURIComponent(String(id));
+      if (/^[0-9a-f-]{20,}$/i.test(decodedId) && shinigamiScraper?.fetchChapterPages) {
         const pages = await shinigamiScraper.fetchChapterPages(decodedId, proxyImg);
         return res.status(200).json({ status: 'ok', pages });
       }
@@ -188,6 +227,6 @@ module.exports = async (req, res) => {
 
     return res.status(400).json({ status: 'error', message: 'Action tidak valid' });
   } catch (err) {
-    return res.status(500).json({ status: 'error', message: err.message });
+    return res.status(500).json({ status: 'error', message: err?.message || 'Internal server error' });
   }
 };
