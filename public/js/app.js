@@ -1,3 +1,35 @@
+let _autoScrollTimer = null;
+
+function stopAutoScroll() {
+  state.autoScrollSpeed = 0;
+  if (_autoScrollTimer) {
+    clearInterval(_autoScrollTimer);
+    _autoScrollTimer = null;
+  }
+}
+
+function cycleAutoScroll() {
+  state.autoScrollSpeed = (state.autoScrollSpeed + 1) % 4;
+  if (_autoScrollTimer) {
+    clearInterval(_autoScrollTimer);
+    _autoScrollTimer = null;
+  }
+  if (state.autoScrollSpeed > 0) {
+    const stepPx = state.autoScrollSpeed === 1 ? 1 : state.autoScrollSpeed === 2 ? 2 : 4;
+    _autoScrollTimer = setInterval(function () {
+      if (state.activeTab !== 'reader') {
+        stopAutoScroll();
+        return;
+      }
+      window.scrollBy(0, stepPx);
+    }, 25);
+    showToast('Auto-Scroll Lv.' + state.autoScrollSpeed + ' aktif');
+  } else {
+    showToast('Auto-Scroll dimatikan');
+  }
+  render();
+}
+
 async function loadComicsFromApi(opts) {
   const cfg = opts || {};
   state.selectedCategory = cfg.type || state.selectedCategory || 'ALL';
@@ -41,7 +73,38 @@ async function loadComicsFromApi(opts) {
   }
 }
 
+function getFilteredComics() {
+  let list = state.comicsList.slice();
+
+  if (state.selectedLetter && state.selectedLetter !== 'ALL') {
+    list = list.filter(function (c) {
+      const t = (c.title || '').trim();
+      if (state.selectedLetter === '#') return /^[^A-Za-z]/.test(t);
+      return t.toUpperCase().startsWith(state.selectedLetter);
+    });
+  }
+
+  if (state.selectedStatus && state.selectedStatus !== 'ALL') {
+    list = list.filter(function (c) {
+      return String(c.status || '').toLowerCase().includes(state.selectedStatus.toLowerCase());
+    });
+  }
+
+  if (state.sortBy === 'az') {
+    list.sort(function (a, b) {
+      return String(a.title || '').localeCompare(String(b.title || ''));
+    });
+  } else if (state.sortBy === 'rank') {
+    list.sort(function (a, b) {
+      return (Number(a.rank) || 9999) - (Number(b.rank) || 9999);
+    });
+  }
+
+  return list;
+}
+
 async function openSeries(id) {
+  stopAutoScroll();
   state.activeTab = 'series';
   state.loadingSeries = true;
   state.currentSeries = null;
@@ -113,7 +176,6 @@ function stepChapter(direction) {
     return String(c.id) === String(state.currentChapterId);
   });
   if (idx === -1) return;
-  // Umumnya chapters diurutkan terbaru -> terlama (index 0 terbaru, index akhir chapter awal)
   const targetIdx = direction === 'prev' ? idx + 1 : idx - 1;
   if (targetIdx < 0 || targetIdx >= chs.length) {
     showToast(direction === 'prev' ? 'Ini chapter paling awal' : 'Ini chapter terbaru');
@@ -124,6 +186,7 @@ function stepChapter(direction) {
 }
 
 function switchTab(tab) {
+  if (tab !== 'reader') stopAutoScroll();
   state.activeTab = tab;
   state.activeChannel = null;
   updateBottomNav();
@@ -141,9 +204,38 @@ function updateBottomNav() {
   });
 }
 
+function renderMaintenanceScreen() {
+  return (
+    '<div class="p-6 py-16 text-center space-y-4">' +
+    '<div class="text-4xl">🛠️</div>' +
+    '<h1 class="text-lg font-extrabold text-white">Mode Perawatan (Maintenance)</h1>' +
+    '<p class="text-xs text-neutral-400 max-w-xs mx-auto">Situs sedang dalam pemeliharaan sementara oleh admin.</p>' +
+    (isAdmin()
+      ? '<button onclick="toggleMaintenanceMode()" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Matikan Maintenance (Admin)</button>'
+      : '<button onclick="toggleAdminRole()" class="px-4 py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold">Login Admin</button>') +
+    '</div>'
+  );
+}
+
+function toggleMaintenanceMode() {
+  if (!isAdmin()) {
+    showToast('Khusus admin');
+    return;
+  }
+  state.maintenanceMode = !state.maintenanceMode;
+  localStorage.setItem('dc_maintenance_mode', state.maintenanceMode ? '1' : '0');
+  showToast(state.maintenanceMode ? 'Maintenance Mode aktif' : 'Maintenance Mode nonaktif');
+  render();
+}
+
 function render() {
   const root = document.getElementById('mainContent');
   if (!root) return;
+
+  if (state.maintenanceMode && !isAdmin()) {
+    root.innerHTML = renderMaintenanceScreen();
+    return;
+  }
 
   if (state.activeTab === 'home') root.innerHTML = renderHome();
   else if (state.activeTab === 'komik') root.innerHTML = renderKomikList();
@@ -163,7 +255,24 @@ function render() {
   else if (state.activeTab === 'reader') root.innerHTML = renderChapterReader();
 }
 
-// 1. BERANDA (BANNER + SLIDE TOP + KATEGORI + GRID)
+function renderSkeletonGrid() {
+  return (
+    '<div class="grid grid-cols-2 gap-3.5">' +
+    Array.from({ length: 6 })
+      .map(function () {
+        return (
+          '<div class="bg-[#14141c] border border-white/[0.06] rounded-2xl overflow-hidden animate-pulse">' +
+          '<div class="aspect-[3/4] bg-[#1e1e2a]"></div>' +
+          '<div class="p-2.5 space-y-2"><div class="h-3 bg-[#242433] rounded w-4/5"></div><div class="h-6 bg-[#1e1e2a] rounded-lg"></div></div>' +
+          '</div>'
+        );
+      })
+      .join('') +
+    '</div>'
+  );
+}
+
+// 1. BERANDA (BANNER + UPLOAD BANNER + SLIDE + KATEGORI + GRID)
 function renderHome() {
   const cats = [
     { key: 'ALL', label: '🔥 Terbaru' },
@@ -179,13 +288,13 @@ function renderHome() {
       '<div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end justify-between p-3">' +
       '<span class="text-xs font-extrabold text-white">DEVILCOMIC</span>' +
       (isAdmin()
-        ? '<button onclick="setHomeBannerPrompt()" class="px-2.5 py-1 rounded-lg bg-black/70 text-[10px] font-bold text-rose-400">Ubah Banner</button>'
+        ? '<div class="flex gap-1.5"><button onclick="setHomeBannerPrompt()" class="px-2 py-1 rounded-lg bg-black/75 text-[10px] font-bold text-rose-400">URL</button><label class="cursor-pointer px-2 py-1 rounded-lg bg-rose-600 text-[10px] font-bold text-white">Upload<input type="file" accept="image/*" onchange="handleBannerUpload(event)" class="hidden" /></label></div>'
         : '') +
       '</div></div>'
-    : '<div class="rounded-2xl border border-dashed border-white/15 bg-[#14141c] p-3.5 flex items-center justify-between">' +
+    : '<div class="rounded-2xl border border-dashed border-white/15 bg-[#14141c] p-3.5 flex items-center justify-between gap-2">' +
       '<div><p class="text-xs font-extrabold text-white">Banner Beranda</p><p class="text-[11px] text-neutral-400">Belum ada banner terpasang</p></div>' +
       (isAdmin()
-        ? '<button onclick="setHomeBannerPrompt()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">+ Pasang</button>'
+        ? '<div class="flex gap-1.5"><button onclick="setHomeBannerPrompt()" class="px-2.5 py-1.5 rounded-xl bg-white/10 text-white text-xs font-bold">URL</button><label class="cursor-pointer px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Upload<input type="file" accept="image/*" onchange="handleBannerUpload(event)" class="hidden" /></label></div>'
         : '') +
       '</div>';
 
@@ -234,6 +343,20 @@ function renderHome() {
   );
 }
 
+function handleBannerUpload(event) {
+  if (!isAdmin()) return;
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    state.bannerUrl = e.target.result;
+    localStorage.setItem('dc_home_banner', state.bannerUrl);
+    showToast('✓ Banner beranda diupload');
+    render();
+  };
+  reader.readAsDataURL(file);
+}
+
 function setHomeBannerPrompt() {
   if (!isAdmin()) {
     showToast('Khusus admin');
@@ -254,12 +377,7 @@ function setHomeBannerPrompt() {
 
 function renderComicGridBody() {
   if (state.loadingList) {
-    return (
-      '<div class="py-16 flex flex-col items-center justify-center gap-3">' +
-      '<div class="spinner w-8 h-8"></div>' +
-      '<p class="text-xs text-neutral-400">Memuat update komik terbaru...</p>' +
-      '</div>'
-    );
+    return renderSkeletonGrid();
   }
 
   if (state.listError) {
@@ -271,13 +389,15 @@ function renderComicGridBody() {
     );
   }
 
-  if (!state.comicsList.length) {
+  const filtered = getFilteredComics();
+
+  if (!filtered.length) {
     return '<div class="py-14 text-center text-xs text-neutral-500">Tidak ada komik ditemukan.</div>';
   }
 
   return (
     '<div class="grid grid-cols-2 gap-3.5">' +
-    state.comicsList
+    filtered
       .map(function (c) {
         return (
           '<div onclick="openSeries(\'' + c.id + '\')" class="bg-[#14141c] border border-white/[0.07] rounded-2xl overflow-hidden cursor-pointer hover:border-rose-500/40 transition flex flex-col">' +
@@ -306,7 +426,7 @@ function renderComicGridBody() {
   );
 }
 
-// 2. DETAIL SERI + REAKSI + KOMENTAR BERBALAS (ADOPSI NEXT-COMIC & MANGAREADER)
+// 2. DETAIL SERI + LANJUT BACA + SHARE + REAKSI + KOMENTAR BERBALAS
 function getSeriesReactions(seriesId) {
   if (!state.seriesReactionsMap[seriesId]) {
     state.seriesReactionsMap[seriesId] = {};
@@ -374,6 +494,21 @@ function addCommentReply(seriesId, commentId) {
   render();
 }
 
+function shareSeries(target, title) {
+  const shareUrl = window.location.href;
+  const shareText = 'Baca ' + (title || 'komik') + ' di DEVILCOMIC: ' + shareUrl;
+  if (target === 'wa') {
+    window.open('https://wa.me/?text=' + encodeURIComponent(shareText), '_blank');
+  } else if (target === 'x') {
+    window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText), '_blank');
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(shareUrl).catch(function () {});
+    showToast('Link seri disalin!');
+  } else {
+    showToast('Link seri disalin!');
+  }
+}
+
 function renderSeriesDetail() {
   if (state.loadingSeries || !state.currentSeries) {
     return (
@@ -386,7 +521,10 @@ function renderSeriesDetail() {
 
   const c = state.currentSeries;
   const isBookmarked = state.bookmarks.some(function (b) { return b.id === c.id; });
+  const histEntry = state.history.find(function (h) { return String(h.id) === String(c.id); });
   const firstChap = c.chapters && c.chapters.length ? c.chapters[c.chapters.length - 1] : null;
+  const playChapId = (histEntry && histEntry.lastChapterId) || (firstChap ? firstChap.id : '');
+  const playChapLabel = histEntry && histEntry.lastChapterId ? '↻ Lanjut (' + (histEntry.lastChapter || 'Baca') + ')' : '▶ Mulai Baca';
   const reacts = getSeriesReactions(c.id);
   const comments = getSeriesComments(c.id);
 
@@ -395,7 +533,11 @@ function renderSeriesDetail() {
     '<div class="flex items-center justify-between">' +
     '<button onclick="switchTab(\'home\')" class="w-9 h-9 rounded-xl bg-[#16161f] border border-white/10 flex items-center justify-center text-rose-400">←</button>' +
     '<span class="text-xs font-bold text-neutral-400">Detail Seri</span>' +
-    '<button onclick="showToast(\'Link seri disalin!\')" class="w-9 h-9 rounded-xl bg-[#16161f] border border-white/10 flex items-center justify-center text-neutral-400">↗</button>' +
+    '<div class="flex items-center gap-1.5">' +
+    '<button onclick="shareSeries(\'wa\', \'' + String(c.title || '').replace(/'/g, '') + '\')" class="px-2.5 h-9 rounded-xl bg-[#16161f] border border-white/10 text-[11px] font-bold text-emerald-400">WA</button>' +
+    '<button onclick="shareSeries(\'x\', \'' + String(c.title || '').replace(/'/g, '') + '\')" class="px-2.5 h-9 rounded-xl bg-[#16161f] border border-white/10 text-[11px] font-bold text-sky-400">X</button>' +
+    '<button onclick="shareSeries(\'copy\', \'' + String(c.title || '').replace(/'/g, '') + '\')" class="w-9 h-9 rounded-xl bg-[#16161f] border border-white/10 flex items-center justify-center text-neutral-300">↗</button>' +
+    '</div>' +
     '</div>' +
     '<div class="flex flex-col items-center text-center space-y-2.5 pt-1">' +
     '<img src="' + c.cover + '" class="w-40 aspect-[3/4] rounded-2xl object-cover shadow-2xl border border-white/10" />' +
@@ -421,7 +563,7 @@ function renderSeriesDetail() {
       .join('') +
     '</div>' +
     '<div class="grid grid-cols-2 gap-2.5">' +
-    '<button onclick="openChapterReader(\'' + (firstChap ? firstChap.id : '') + '\', \'' + (firstChap ? firstChap.title.replace(/'/g, '') : 'Chapter 1') + '\')" class="py-3 rounded-xl bg-rose-600 text-white font-extrabold text-xs">▶ Mulai Baca</button>' +
+    '<button onclick="openChapterReader(\'' + playChapId + '\', \'' + ((histEntry && histEntry.lastChapter) || (firstChap ? firstChap.title.replace(/'/g, '') : 'Chapter 1')) + '\')" class="py-3 rounded-xl bg-rose-600 text-white font-extrabold text-xs truncate px-2">' + playChapLabel + '</button>' +
     '<button onclick="toggleCurrentBookmark()" class="py-3 rounded-xl bg-[#16161f] border border-white/10 font-bold text-xs ' + (isBookmarked ? 'text-rose-400' : 'text-white') + '">' + (isBookmarked ? '★ Tersimpan' : '🔖 Bookmark') + '</button>' +
     '</div>' +
     '<div class="space-y-2 pt-2">' +
@@ -481,7 +623,7 @@ function toggleCurrentBookmark() {
   render();
 }
 
-// 3. CHAPTER READER (NEXT/PREV + FIT WIDTH + LIGHTBOX)
+// 3. CHAPTER READER (NEXT/PREV + FIT WIDTH + SPASI + AUTO-SCROLL + LIGHTBOX)
 function renderChapterReader() {
   if (state.loadingReader) {
     return (
@@ -492,7 +634,8 @@ function renderChapterReader() {
     );
   }
 
-  const imgClass = state.readerFitWidth ? 'w-full h-auto block cursor-zoom-in' : 'max-w-full h-auto block mx-auto cursor-zoom-in';
+  const widthClass = state.readerFitWidth ? 'w-full h-auto block cursor-zoom-in' : 'max-w-full h-auto block mx-auto cursor-zoom-in';
+  const gapClass = state.readerGap ? 'space-y-2 py-2' : 'space-y-0';
   const lightboxHtml = state.lightboxSrc
     ? '<div onclick="state.lightboxSrc=null; render()" class="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-3"><img src="' + state.lightboxSrc + '" class="max-h-full max-w-full object-contain" /></div>'
     : '';
@@ -500,16 +643,20 @@ function renderChapterReader() {
   return (
     '<div class="space-y-3 pb-6">' +
     lightboxHtml +
-    '<div class="sticky top-14 z-20 bg-[#0b0b0f]/95 backdrop-blur-md border-b border-white/10 px-3 py-2 flex items-center justify-between gap-2">' +
-    '<button onclick="state.activeTab=\'series\'; render()" class="px-2.5 py-1.5 rounded-lg bg-[#16161f] text-xs font-bold text-rose-400">← Seri</button>' +
-    '<span class="text-xs font-bold text-white truncate">' + state.readerTitle + '</span>' +
-    '<button onclick="state.readerFitWidth=!state.readerFitWidth; render()" class="px-2.5 py-1.5 rounded-lg bg-[#16161f] text-[11px] font-bold text-neutral-200">' + (state.readerFitWidth ? 'Full' : 'Fit') + '</button>' +
+    '<div class="sticky top-14 z-20 bg-[#0b0b0f]/95 backdrop-blur-md border-b border-white/10 px-2.5 py-2 flex items-center justify-between gap-1.5">' +
+    '<button onclick="stopAutoScroll(); state.activeTab=\'series\'; render()" class="px-2 py-1.5 rounded-lg bg-[#16161f] text-xs font-bold text-rose-400">← Seri</button>' +
+    '<span class="text-xs font-bold text-white truncate flex-1 text-center">' + state.readerTitle + '</span>' +
+    '<div class="flex items-center gap-1">' +
+    '<button onclick="cycleAutoScroll()" class="px-2 py-1.5 rounded-lg text-[10px] font-bold ' + (state.autoScrollSpeed ? 'bg-rose-600 text-white' : 'bg-[#16161f] text-neutral-300') + '">Scroll ' + (state.autoScrollSpeed || 'Off') + '</button>' +
+    '<button onclick="state.readerGap=!state.readerGap; render()" class="px-2 py-1.5 rounded-lg bg-[#16161f] text-[10px] font-bold text-neutral-300">Spasi</button>' +
+    '<button onclick="state.readerFitWidth=!state.readerFitWidth; render()" class="px-2 py-1.5 rounded-lg bg-[#16161f] text-[10px] font-bold text-neutral-200">' + (state.readerFitWidth ? 'Full' : 'Fit') + '</button>' +
     '</div>' +
-    '<div class="flex flex-col items-center bg-black">' +
+    '</div>' +
+    '<div class="flex flex-col items-center bg-black ' + gapClass + '">' +
     (state.readerPages.length
       ? state.readerPages
           .map(function (src) {
-            return '<img src="' + src + '" onclick="state.lightboxSrc=\'' + src.replace(/'/g, '') + '\'; render()" class="' + imgClass + '" loading="lazy" />';
+            return '<img src="' + src + '" onclick="state.lightboxSrc=\'' + src.replace(/'/g, '') + '\'; render()" class="' + widthClass + '" loading="lazy" />';
           })
           .join('')
       : '<p class="py-16 text-xs text-neutral-500">Halaman chapter tidak tersedia.</p>') +
@@ -522,14 +669,41 @@ function renderChapterReader() {
   );
 }
 
+// 4. JELAJAH KOMIK + A–Z LIST + FILTER STATUS + SORTIR
 function renderKomikList() {
+  const letters = ['ALL', '#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
+
   return (
-    '<div class="p-4 space-y-4">' +
+    '<div class="p-4 space-y-3.5">' +
     '<h1 class="text-xl font-extrabold">Jelajah Komik</h1>' +
     '<form onsubmit="event.preventDefault(); loadComicsFromApi({ q: document.getElementById(\'searchComicInput\').value, page: 1 })" class="flex gap-2">' +
     '<input id="searchComicInput" type="text" value="' + state.searchQuery + '" placeholder="Cari judul manhwa, manhua, manga..." class="flex-1 bg-[#16161f] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500" />' +
     '<button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Cari</button>' +
     '</form>' +
+    '<div class="flex items-center gap-2">' +
+    '<select onchange="state.selectedStatus=this.value; render()" class="bg-[#16161f] border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-neutral-200">' +
+    '<option value="ALL"' + (state.selectedStatus === 'ALL' ? ' selected' : '') + '>Status: Semua</option>' +
+    '<option value="Ongoing"' + (state.selectedStatus === 'Ongoing' ? ' selected' : '') + '>Ongoing</option>' +
+    '<option value="Completed"' + (state.selectedStatus === 'Completed' ? ' selected' : '') + '>Completed</option>' +
+    '</select>' +
+    '<select onchange="state.sortBy=this.value; render()" class="bg-[#16161f] border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-neutral-200">' +
+    '<option value="default"' + (state.sortBy === 'default' ? ' selected' : '') + '>Urutan: Default</option>' +
+    '<option value="az"' + (state.sortBy === 'az' ? ' selected' : '') + '>A – Z</option>' +
+    '<option value="rank"' + (state.sortBy === 'rank' ? ' selected' : '') + '>Rank Terbaik</option>' +
+    '</select>' +
+    '</div>' +
+    '<div class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">' +
+    letters
+      .map(function (ltr) {
+        const active = state.selectedLetter === ltr;
+        return (
+          '<button onclick="state.selectedLetter=\'' + ltr + '\'; render()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold flex-shrink-0 ' +
+          (active ? 'bg-rose-600 text-white' : 'bg-[#14141c] text-neutral-400 border border-white/[0.06]') +
+          '">' + (ltr === 'ALL' ? 'A-Z' : ltr) + '</button>'
+        );
+      })
+      .join('') +
+    '</div>' +
     renderComicGridBody() +
     '</div>'
   );
@@ -721,7 +895,10 @@ function renderProfil() {
     '<div class="bg-[#14141c] border border-white/10 rounded-2xl p-3.5 space-y-2"><div class="flex justify-between text-xs"><span class="font-bold text-white">⚡ Total EXP</span><span class="font-extrabold text-rose-400">' + state.user.exp.toLocaleString('id-ID') + ' EXP</span></div><div class="w-full h-2.5 bg-[#0b0b0f] rounded-full overflow-hidden"><div class="h-full bg-rose-600" style="width:' + expInfo.percent + '%"></div></div></div>' +
     renderAuthStatusCard() +
     '<button onclick="toggleAdminRole()" class="w-full py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold text-rose-400">' + (isAdmin() ? '🔒 Mode Admin Aktif (Klik untuk ke Member)' : '🔓 Aktifkan Akses Admin') + '</button>' +
-    '<button onclick="switchTab(\'pengaturan\')" class="w-full py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold text-white">⚙️ Pengaturan Profil</button>' +
+    (isAdmin()
+      ? '<button onclick="toggleMaintenanceMode()" class="w-full py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold ' + (state.maintenanceMode ? 'text-amber-400' : 'text-neutral-300') + '">🛠️ Maintenance Mode: ' + (state.maintenanceMode ? 'ON' : 'OFF') + '</button>'
+      : '') +
+    '<button onclick="switchTab(\'pengaturan\')" class="w-full py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold text-white">⚙️ Pengaturan & Backup Data</button>' +
     '</div>'
   );
 }
@@ -750,12 +927,93 @@ function toggleAdminRole() {
   }
 }
 
+// 5. PENGATURAN + EXPORT / IMPORT BACKUP JSON
+function exportBackupJson() {
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    exp: state.user.exp,
+    bookmarks: state.bookmarks,
+    history: state.history,
+    commentsMap: state.commentsMap,
+    seriesReactionsMap: state.seriesReactionsMap,
+    chat: umumMessages,
+    forum: forumPosts,
+    leaderboard: leaderboardUsers
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'devilcomic-backup.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✓ Backup JSON diunduh');
+}
+
+function importBackupJson(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (typeof data.exp === 'number') {
+        state.user.exp = Math.max(0, data.exp);
+        localStorage.setItem('dc_user_exp', String(state.user.exp));
+      }
+      if (Array.isArray(data.bookmarks)) {
+        state.bookmarks = data.bookmarks;
+        saveBookmarks();
+      }
+      if (Array.isArray(data.history)) {
+        state.history = data.history;
+        localStorage.setItem('dc_history', JSON.stringify(state.history));
+      }
+      if (data.commentsMap && typeof data.commentsMap === 'object') {
+        state.commentsMap = data.commentsMap;
+        saveCommentsMap();
+      }
+      if (data.seriesReactionsMap && typeof data.seriesReactionsMap === 'object') {
+        state.seriesReactionsMap = data.seriesReactionsMap;
+        saveSeriesReactionsMap();
+      }
+      if (Array.isArray(data.chat)) {
+        umumMessages.length = 0;
+        data.chat.forEach(function (x) { umumMessages.push(x); });
+        saveChatMessages();
+      }
+      if (Array.isArray(data.forum)) {
+        forumPosts.length = 0;
+        data.forum.forEach(function (x) { forumPosts.push(x); });
+        saveForumPosts();
+      }
+      if (Array.isArray(data.leaderboard)) {
+        leaderboardUsers.length = 0;
+        data.leaderboard.forEach(function (x) { leaderboardUsers.push(x); });
+        localStorage.setItem('dc_leaderboard', JSON.stringify(leaderboardUsers));
+      }
+      updateHeaderExpBadge();
+      render();
+      showToast('✓ Backup JSON berhasil dipulihkan');
+    } catch (_) {
+      showToast('File backup tidak valid');
+    }
+  };
+  reader.readAsText(file);
+}
+
 function renderPengaturan() {
   return (
     '<div class="p-4 space-y-4">' +
     '<button onclick="switchTab(\'profil\')" class="text-xs font-bold text-rose-400">← Kembali</button>' +
-    '<h1 class="text-lg font-extrabold">Pengaturan Akun</h1>' +
+    '<h1 class="text-lg font-extrabold">Pengaturan & Backup</h1>' +
     '<div class="bg-[#14141c] border border-white/10 rounded-2xl p-3.5 flex items-center justify-between"><span class="text-xs font-bold text-white">Ganti Foto Profil</span><label class="cursor-pointer px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Upload<input type="file" accept="image/*" onchange="handleUploadWithLoading(event, \'avatar\')" class="hidden" /></label></div>' +
+    '<div class="bg-[#14141c] border border-white/10 rounded-2xl p-3.5 space-y-2.5">' +
+    '<p class="text-xs font-extrabold text-white">Backup & Restore Data (JSON)</p>' +
+    '<div class="flex gap-2">' +
+    '<button onclick="exportBackupJson()" class="flex-1 py-2 rounded-xl bg-white/10 text-xs font-bold text-white">Export JSON</button>' +
+    '<label class="flex-1 py-2 rounded-xl bg-rose-600 text-xs font-bold text-white text-center cursor-pointer">Import JSON<input type="file" accept="application/json" onchange="importBackupJson(event)" class="hidden" /></label>' +
+    '</div></div>' +
     '</div>'
   );
 }
