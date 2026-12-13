@@ -70,6 +70,7 @@ async function openChapterReader(chapterId, chapterTitle) {
     return;
   }
   state.activeTab = 'reader';
+  state.currentChapterId = chapterId;
   state.loadingReader = true;
   state.readerTitle = chapterTitle || 'Membaca Chapter';
   state.readerPages = [];
@@ -81,7 +82,8 @@ async function openChapterReader(chapterId, chapterTitle) {
       id: state.currentSeries.id,
       title: state.currentSeries.title,
       cover: state.currentSeries.cover,
-      lastChapter: state.readerTitle
+      lastChapter: state.readerTitle,
+      lastChapterId: chapterId
     });
   }
 
@@ -99,6 +101,26 @@ async function openChapterReader(chapterId, chapterTitle) {
     state.loadingReader = false;
     render();
   }
+}
+
+function stepChapter(direction) {
+  const chs = state.currentSeries && Array.isArray(state.currentSeries.chapters) ? state.currentSeries.chapters : [];
+  if (!chs.length || !state.currentChapterId) {
+    showToast('Chapter lain tidak tersedia');
+    return;
+  }
+  const idx = chs.findIndex(function (c) {
+    return String(c.id) === String(state.currentChapterId);
+  });
+  if (idx === -1) return;
+  // Umumnya chapters diurutkan terbaru -> terlama (index 0 terbaru, index akhir chapter awal)
+  const targetIdx = direction === 'prev' ? idx + 1 : idx - 1;
+  if (targetIdx < 0 || targetIdx >= chs.length) {
+    showToast(direction === 'prev' ? 'Ini chapter paling awal' : 'Ini chapter terbaru');
+    return;
+  }
+  const target = chs[targetIdx];
+  openChapterReader(target.id, target.title);
 }
 
 function switchTab(tab) {
@@ -141,7 +163,7 @@ function render() {
   else if (state.activeTab === 'reader') root.innerHTML = renderChapterReader();
 }
 
-// 1. BERANDA (DENGAN BANNER)
+// 1. BERANDA (BANNER + SLIDE TOP + KATEGORI + GRID)
 function renderHome() {
   const cats = [
     { key: 'ALL', label: '🔥 Terbaru' },
@@ -149,6 +171,7 @@ function renderHome() {
     { key: 'Manhua', label: '🇨🇳 Manhua' },
     { key: 'Manga', label: '🇯🇵 Manga' }
   ];
+  const topSlides = state.comicsList.slice(0, 5);
 
   const bannerBlock = state.bannerUrl
     ? '<div class="relative rounded-2xl overflow-hidden border border-white/10 h-32 bg-[#14141c]">' +
@@ -166,9 +189,30 @@ function renderHome() {
         : '') +
       '</div>';
 
+  const slideStrip = topSlides.length
+    ? '<div class="space-y-2">' +
+      '<div class="flex items-center justify-between"><span class="text-xs font-extrabold text-white">✨ Sorotan Update</span><span class="text-[10px] text-neutral-500">Geser →</span></div>' +
+      '<div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">' +
+      topSlides
+        .map(function (item) {
+          return (
+            '<div onclick="openSeries(\'' + item.id + '\')" class="w-32 flex-shrink-0 rounded-2xl overflow-hidden bg-[#14141c] border border-white/10 cursor-pointer">' +
+            '<div class="relative aspect-[3/4] bg-[#1c1c26]">' +
+            '<img src="' + item.cover + '" class="w-full h-full object-cover" loading="lazy" />' +
+            '<span class="absolute bottom-1.5 left-1.5 bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded">' + (item.latestChapterLabel || item.type || 'HOT') + '</span>' +
+            '</div>' +
+            '<div class="p-2"><p class="text-[11px] font-bold text-white line-clamp-1">' + item.title + '</p></div>' +
+            '</div>'
+          );
+        })
+        .join('') +
+      '</div></div>'
+    : '';
+
   return (
     '<div class="p-4 space-y-4">' +
     bannerBlock +
+    slideStrip +
     '<div class="flex gap-2 overflow-x-auto no-scrollbar">' +
     cats
       .map(function (c) {
@@ -262,6 +306,74 @@ function renderComicGridBody() {
   );
 }
 
+// 2. DETAIL SERI + REAKSI + KOMENTAR BERBALAS (ADOPSI NEXT-COMIC & MANGAREADER)
+function getSeriesReactions(seriesId) {
+  if (!state.seriesReactionsMap[seriesId]) {
+    state.seriesReactionsMap[seriesId] = {};
+  }
+  return state.seriesReactionsMap[seriesId];
+}
+
+function toggleSeriesReaction(seriesId, key) {
+  const map = getSeriesReactions(seriesId);
+  map[key] = (map[key] || 0) + 1;
+  saveSeriesReactionsMap();
+  addUserExp(2, 'Reaksi Seri');
+  render();
+}
+
+function getSeriesComments(seriesId) {
+  if (!Array.isArray(state.commentsMap[seriesId])) {
+    state.commentsMap[seriesId] = [];
+  }
+  return state.commentsMap[seriesId];
+}
+
+function addSeriesComment(event, seriesId) {
+  event.preventDefault();
+  const input = document.getElementById('seriesCommentInput');
+  const text = input ? input.value.trim() : '';
+  if (!text) return;
+
+  const list = getSeriesComments(seriesId);
+  list.unshift({
+    id: 'cmt_' + Date.now(),
+    author: state.user.name,
+    avatar: state.user.avatar,
+    badge: isAdmin() ? 'ADMIN' : 'Lv.' + getExpLevelInfo(state.user.exp).level,
+    time: 'Baru saja',
+    text: text,
+    replies: []
+  });
+  saveCommentsMap();
+  if (input) input.value = '';
+  addUserExp(10, 'Komentar');
+  render();
+}
+
+function addCommentReply(seriesId, commentId) {
+  const input = document.getElementById('replyInput_' + commentId);
+  const text = input ? input.value.trim() : '';
+  if (!text) return;
+
+  const list = getSeriesComments(seriesId);
+  const target = list.find(function (c) {
+    return c.id === commentId;
+  });
+  if (!target) return;
+
+  target.replies.push({
+    id: 'rpl_' + Date.now(),
+    author: state.user.name,
+    avatar: state.user.avatar,
+    time: 'Baru saja',
+    text: text
+  });
+  saveCommentsMap();
+  addUserExp(5, 'Balas Komentar');
+  render();
+}
+
 function renderSeriesDetail() {
   if (state.loadingSeries || !state.currentSeries) {
     return (
@@ -275,6 +387,8 @@ function renderSeriesDetail() {
   const c = state.currentSeries;
   const isBookmarked = state.bookmarks.some(function (b) { return b.id === c.id; });
   const firstChap = c.chapters && c.chapters.length ? c.chapters[c.chapters.length - 1] : null;
+  const reacts = getSeriesReactions(c.id);
+  const comments = getSeriesComments(c.id);
 
   return (
     '<div class="p-4 space-y-4">' +
@@ -295,6 +409,17 @@ function renderSeriesDetail() {
     '<div class="bg-[#14141c] border border-white/[0.07] rounded-xl py-2.5 text-center"><div class="text-sm font-extrabold text-rose-400">' + (c.rank ? '#' + c.rank : '-') + '</div><div class="text-[10px] text-neutral-400">Rank</div></div>' +
     '</div>' +
     '<p class="text-xs text-neutral-300 leading-relaxed bg-[#14141c] p-3 rounded-2xl border border-white/[0.06]">' + c.synopsis + '</p>' +
+    '<div class="flex flex-wrap gap-1.5">' +
+    reactionPresets
+      .map(function (rp) {
+        const cnt = reacts[rp.key] || 0;
+        return (
+          '<button onclick="toggleSeriesReaction(\'' + c.id + '\', \'' + rp.key + '\')" class="px-2.5 py-1.5 rounded-xl bg-[#16161f] border border-white/10 text-[11px] font-bold text-neutral-200 flex items-center gap-1">' +
+          '<span>' + rp.label + '</span><span class="text-rose-400">' + cnt + '</span></button>'
+        );
+      })
+      .join('') +
+    '</div>' +
     '<div class="grid grid-cols-2 gap-2.5">' +
     '<button onclick="openChapterReader(\'' + (firstChap ? firstChap.id : '') + '\', \'' + (firstChap ? firstChap.title.replace(/'/g, '') : 'Chapter 1') + '\')" class="py-3 rounded-xl bg-rose-600 text-white font-extrabold text-xs">▶ Mulai Baca</button>' +
     '<button onclick="toggleCurrentBookmark()" class="py-3 rounded-xl bg-[#16161f] border border-white/10 font-bold text-xs ' + (isBookmarked ? 'text-rose-400' : 'text-white') + '">' + (isBookmarked ? '★ Tersimpan' : '🔖 Bookmark') + '</button>' +
@@ -311,6 +436,31 @@ function renderSeriesDetail() {
         );
       })
       .join('') +
+    '</div>' +
+    '<div class="space-y-3 pt-3 border-t border-white/10">' +
+    '<h3 class="text-xs font-extrabold text-white uppercase tracking-wider">Komentar (' + comments.length + ')</h3>' +
+    '<form onsubmit="addSeriesComment(event, \'' + c.id + '\')" class="flex gap-2">' +
+    '<input id="seriesCommentInput" type="text" placeholder="Tulis komentar (+10 EXP)..." class="flex-1 bg-[#16161f] border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />' +
+    '<button type="submit" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Kirim</button>' +
+    '</form>' +
+    (comments.length === 0
+      ? '<p class="text-xs text-neutral-500 py-4 text-center">Belum ada komentar (0).</p>'
+      : comments
+          .map(function (cmt) {
+            return (
+              '<div class="bg-[#14141c] border border-white/[0.07] rounded-2xl p-3 space-y-2">' +
+              '<div class="flex items-center gap-2"><img src="' + cmt.avatar + '" class="w-6 h-6 rounded-full" /><span class="text-xs font-bold text-white">' + cmt.author + '</span><span class="text-[10px] text-rose-400">' + cmt.badge + '</span><span class="text-[10px] text-neutral-500">' + cmt.time + '</span></div>' +
+              '<p class="text-xs text-neutral-200">' + cmt.text + '</p>' +
+              (cmt.replies || [])
+                .map(function (rp) {
+                  return '<div class="ml-4 pl-2.5 border-l border-rose-500/40 space-y-0.5"><div class="flex items-center gap-1.5"><span class="text-[11px] font-bold text-rose-300">' + rp.author + '</span><span class="text-[10px] text-neutral-500">' + rp.time + '</span></div><p class="text-xs text-neutral-300">' + rp.text + '</p></div>';
+                })
+                .join('') +
+              '<div class="flex gap-1.5 pt-1"><input id="replyInput_' + cmt.id + '" type="text" placeholder="Balas..." class="flex-1 bg-[#1c1c26] border border-white/10 rounded-lg px-2.5 py-1 text-[11px] text-white" /><button type="button" onclick="addCommentReply(\'' + c.id + '\', \'' + cmt.id + '\')" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-white">Balas</button></div>' +
+              '</div>'
+            );
+          })
+          .join('')) +
     '</div>' +
     '</div>'
   );
@@ -331,6 +481,7 @@ function toggleCurrentBookmark() {
   render();
 }
 
+// 3. CHAPTER READER (NEXT/PREV + FIT WIDTH + LIGHTBOX)
 function renderChapterReader() {
   if (state.loadingReader) {
     return (
@@ -341,17 +492,31 @@ function renderChapterReader() {
     );
   }
 
+  const imgClass = state.readerFitWidth ? 'w-full h-auto block cursor-zoom-in' : 'max-w-full h-auto block mx-auto cursor-zoom-in';
+  const lightboxHtml = state.lightboxSrc
+    ? '<div onclick="state.lightboxSrc=null; render()" class="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-3"><img src="' + state.lightboxSrc + '" class="max-h-full max-w-full object-contain" /></div>'
+    : '';
+
   return (
     '<div class="space-y-3 pb-6">' +
-    '<div class="sticky top-14 z-20 bg-[#0b0b0f]/95 backdrop-blur-md border-b border-white/10 px-4 py-2.5 flex items-center justify-between">' +
-    '<button onclick="state.activeTab=\'series\'; render()" class="px-3 py-1.5 rounded-lg bg-[#16161f] text-xs font-bold text-rose-400">← Kembali</button>' +
-    '<span class="text-xs font-bold text-white truncate max-w-[220px]">' + state.readerTitle + '</span>' +
-    '<span class="text-[11px] text-neutral-400">' + state.readerPages.length + ' hal</span>' +
+    lightboxHtml +
+    '<div class="sticky top-14 z-20 bg-[#0b0b0f]/95 backdrop-blur-md border-b border-white/10 px-3 py-2 flex items-center justify-between gap-2">' +
+    '<button onclick="state.activeTab=\'series\'; render()" class="px-2.5 py-1.5 rounded-lg bg-[#16161f] text-xs font-bold text-rose-400">← Seri</button>' +
+    '<span class="text-xs font-bold text-white truncate">' + state.readerTitle + '</span>' +
+    '<button onclick="state.readerFitWidth=!state.readerFitWidth; render()" class="px-2.5 py-1.5 rounded-lg bg-[#16161f] text-[11px] font-bold text-neutral-200">' + (state.readerFitWidth ? 'Full' : 'Fit') + '</button>' +
     '</div>' +
     '<div class="flex flex-col items-center bg-black">' +
     (state.readerPages.length
-      ? state.readerPages.map(function (src) { return '<img src="' + src + '" class="w-full h-auto block" loading="lazy" />'; }).join('')
+      ? state.readerPages
+          .map(function (src) {
+            return '<img src="' + src + '" onclick="state.lightboxSrc=\'' + src.replace(/'/g, '') + '\'; render()" class="' + imgClass + '" loading="lazy" />';
+          })
+          .join('')
       : '<p class="py-16 text-xs text-neutral-500">Halaman chapter tidak tersedia.</p>') +
+    '</div>' +
+    '<div class="px-4 grid grid-cols-2 gap-2.5 pt-1">' +
+    '<button onclick="stepChapter(\'prev\')" class="py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold text-white">← Chapter Sebelumnya</button>' +
+    '<button onclick="stepChapter(\'next\')" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Chapter Berikutnya →</button>' +
     '</div>' +
     '</div>'
   );
@@ -371,6 +536,21 @@ function renderKomikList() {
 }
 
 function renderPustaka() {
+  const historyHtml = state.history.length
+    ? '<div class="space-y-2">' +
+      state.history
+        .map(function (h) {
+          return (
+            '<div onclick="openSeries(\'' + h.id + '\')" class="flex items-center gap-3 bg-[#14141c] border border-white/[0.07] p-2.5 rounded-2xl cursor-pointer">' +
+            '<img src="' + h.cover + '" class="w-11 h-14 rounded-xl object-cover bg-[#1c1c26]" />' +
+            '<div class="min-w-0 flex-1"><h4 class="text-xs font-bold text-white truncate">' + h.title + '</h4><p class="text-[11px] text-rose-400 truncate">' + (h.lastChapter || 'Terakhir dibaca') + '</p></div>' +
+            '</div>'
+          );
+        })
+        .join('') +
+      '</div>'
+    : '<p class="text-xs text-neutral-500 py-4 text-center">Belum ada riwayat baca.</p>';
+
   return (
     '<div class="p-4 space-y-4">' +
     '<h1 class="text-xl font-extrabold">Pustaka Saya</h1>' +
@@ -379,7 +559,7 @@ function renderPustaka() {
     '<span class="px-3.5 py-2 rounded-xl bg-[#16161f] text-neutral-300 text-xs font-bold">🕒 Riwayat (' + state.history.length + ')</span>' +
     '</div>' +
     (state.bookmarks.length === 0
-      ? '<div class="py-14 text-center space-y-3"><div class="text-4xl">📚</div><h3 class="text-base font-bold">Belum ada bookmark</h3><p class="text-xs text-neutral-400 max-w-[240px] mx-auto">Simpan komik favoritmu agar mudah dibaca kapan saja.</p><button onclick="switchTab(\'komik\')" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Jelajah Komik</button></div>'
+      ? '<div class="py-10 text-center space-y-3"><div class="text-4xl">📚</div><h3 class="text-base font-bold">Belum ada bookmark</h3><p class="text-xs text-neutral-400 max-w-[240px] mx-auto">Simpan komik favoritmu agar mudah dibaca kapan saja.</p><button onclick="switchTab(\'komik\')" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Jelajah Komik</button></div>'
       : '<div class="grid grid-cols-2 gap-3">' +
         state.bookmarks
           .map(function (c) {
@@ -392,6 +572,9 @@ function renderPustaka() {
           })
           .join('') +
         '</div>') +
+    '<div class="space-y-2 pt-2"><h2 class="text-xs font-extrabold text-neutral-400 uppercase tracking-wider">Riwayat Baca Terbaru</h2>' +
+    historyHtml +
+    '</div>' +
     '</div>'
   );
 }
