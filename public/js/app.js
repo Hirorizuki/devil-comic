@@ -30,6 +30,16 @@ function cycleAutoScroll() {
   render();
 }
 
+function toggleDimTheme() {
+  state.dimTheme = !state.dimTheme;
+  localStorage.setItem('dc_dim_theme', state.dimTheme ? '1' : '0');
+  if (document.body) {
+    document.body.classList.toggle('theme-dim', state.dimTheme);
+  }
+  showToast(state.dimTheme ? 'Tema Dim Malam aktif' : 'Tema Hitam Pekat aktif');
+  render();
+}
+
 async function loadComicsFromApi(opts) {
   const cfg = opts || {};
   state.selectedCategory = cfg.type || state.selectedCategory || 'ALL';
@@ -38,6 +48,11 @@ async function loadComicsFromApi(opts) {
   state.loadingList = true;
   state.listError = null;
   render();
+
+  const controller = new AbortController();
+  const timer = setTimeout(function () {
+    controller.abort();
+  }, 12000);
 
   try {
     const params = new URLSearchParams({
@@ -49,7 +64,7 @@ async function loadComicsFromApi(opts) {
       params.set('q', state.searchQuery.trim());
     }
 
-    const res = await fetch('/api/comic?' + params.toString());
+    const res = await fetch('/api/comic?' + params.toString(), { signal: controller.signal });
     const text = await res.text();
     let json = null;
     try {
@@ -65,16 +80,41 @@ async function loadComicsFromApi(opts) {
     state.comicsList = Array.isArray(json.data) ? json.data : [];
     state.hasNext = Boolean(json.hasNext);
   } catch (err) {
-    state.listError = err.message || 'Terjadi kesalahan saat memuat data';
+    state.listError =
+      err && err.name === 'AbortError'
+        ? 'Koneksi lambat (Timeout 12 detik). Coba muat ulang.'
+        : (err && err.message) || 'Terjadi kesalahan saat memuat data';
     state.comicsList = [];
   } finally {
+    clearTimeout(timer);
     state.loadingList = false;
     render();
   }
 }
 
+function openRandomComic() {
+  const pool = Array.isArray(state.comicsList) ? state.comicsList : [];
+  if (!pool.length) {
+    showToast('Daftar komik belum tersedia');
+    return;
+  }
+  const picked = pool[Math.floor(Math.random() * pool.length)];
+  if (picked && picked.id) {
+    showToast('🎲 Acak: ' + (picked.title || 'Komik'));
+    openSeries(picked.id);
+  }
+}
+
 function getFilteredComics() {
   let list = Array.isArray(state.comicsList) ? state.comicsList.slice() : [];
+
+  if (state.selectedGenre && state.selectedGenre !== 'ALL') {
+    const gLower = state.selectedGenre.toLowerCase();
+    list = list.filter(function (c) {
+      const genres = Array.isArray(c.genres) ? c.genres.join(' ').toLowerCase() : String(c.genre || c.title || '').toLowerCase();
+      return genres.includes(gLower);
+    });
+  }
 
   if (state.selectedLetter && state.selectedLetter !== 'ALL') {
     list = list.filter(function (c) {
@@ -104,6 +144,10 @@ function getFilteredComics() {
 }
 
 async function openSeries(id) {
+  if (!id) {
+    showToast('ID komik tidak valid');
+    return;
+  }
   stopAutoScroll();
   state.activeTab = 'series';
   state.loadingSeries = true;
@@ -111,17 +155,48 @@ async function openSeries(id) {
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
+  const controller = new AbortController();
+  const timer = setTimeout(function () {
+    controller.abort();
+  }, 12000);
+
   try {
-    const res = await fetch('/api/comic?action=detail&id=' + encodeURIComponent(id));
-    const json = await res.json();
-    if (!res.ok || json.status !== 'ok') {
-      throw new Error(json.message || 'Gagal memuat detail komik');
+    const res = await fetch('/api/comic?action=detail&id=' + encodeURIComponent(id), {
+      signal: controller.signal
+    });
+    const text = await res.text();
+    let json = null;
+    try {
+      json = JSON.parse(text);
+    } catch (_) {
+      throw new Error('Respons detail bukan JSON valid');
     }
-    state.currentSeries = json.data;
+
+    if (!res.ok || (json && json.status === 'error')) {
+      throw new Error((json && json.message) || 'Gagal memuat detail komik');
+    }
+
+    const seriesObj = json && json.data ? json.data : json;
+    if (!seriesObj || (!seriesObj.title && !seriesObj.id)) {
+      throw new Error('Data detail komik kosong');
+    }
+    state.currentSeries = seriesObj;
   } catch (err) {
-    showToast(err.message || 'Detail komik gagal dimuat');
-    switchTab('home');
+    const msg =
+      err && err.name === 'AbortError'
+        ? 'Timeout (12 detik) saat mengambil detail komik'
+        : (err && err.message) || 'Detail komik gagal dimuat';
+    showToast(msg);
+    state.currentSeries = {
+      id: id,
+      title: 'Gagal Memuat Detail',
+      synopsis: msg,
+      type: '-',
+      status: '-',
+      chapters: []
+    };
   } finally {
+    clearTimeout(timer);
     state.loadingSeries = false;
     render();
   }
@@ -137,6 +212,8 @@ async function openChapterReader(chapterId, chapterTitle) {
   state.loadingReader = true;
   state.readerTitle = chapterTitle || 'Membaca Chapter';
   state.readerPages = [];
+  state.readerPageIdx = 0;
+  markChapterRead(chapterId);
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -150,8 +227,15 @@ async function openChapterReader(chapterId, chapterTitle) {
     });
   }
 
+  const controller = new AbortController();
+  const timer = setTimeout(function () {
+    controller.abort();
+  }, 12000);
+
   try {
-    const res = await fetch('/api/comic?action=chapter&id=' + encodeURIComponent(chapterId));
+    const res = await fetch('/api/comic?action=chapter&id=' + encodeURIComponent(chapterId), {
+      signal: controller.signal
+    });
     const json = await res.json();
     if (!res.ok || json.status !== 'ok') {
       throw new Error(json.message || 'Gagal memuat halaman chapter');
@@ -159,8 +243,9 @@ async function openChapterReader(chapterId, chapterTitle) {
     state.readerPages = Array.isArray(json.pages) ? json.pages : [];
     addUserExp(10, 'Baca Chapter');
   } catch (err) {
-    showToast(err.message || 'Gagal membuka chapter');
+    showToast(err && err.name === 'AbortError' ? 'Timeout memuat gambar chapter' : err.message || 'Gagal membuka chapter');
   } finally {
+    clearTimeout(timer);
     state.loadingReader = false;
     render();
   }
@@ -183,6 +268,51 @@ function stepChapter(direction) {
   }
   const target = chs[targetIdx];
   openChapterReader(target.id, target.title);
+}
+
+function stepReaderPage(delta) {
+  const total = state.readerPages.length;
+  if (!total) return;
+  const next = state.readerPageIdx + delta;
+  if (next < 0) {
+    stepChapter('prev');
+    return;
+  }
+  if (next >= total) {
+    stepChapter('next');
+    return;
+  }
+  state.readerPageIdx = next;
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function jumpToReaderPage(idx) {
+  const target = Math.max(0, Math.min(state.readerPages.length - 1, Number(idx) || 0));
+  if (state.readerMode === 'page') {
+    state.readerPageIdx = target;
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    const el = document.getElementById('readerImg_' + target);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function reportBrokenChapter() {
+  const note = prompt('Jelaskan masalah pada chapter ini (misal: gambar error / halaman hilang):', 'Gambar gagal dimuat');
+  if (note === null) return;
+  state.chapterReports.unshift({
+    id: 'rep_' + Date.now(),
+    seriesTitle: (state.currentSeries && state.currentSeries.title) || 'Tidak diketahui',
+    chapterTitle: state.readerTitle,
+    chapterId: state.currentChapterId,
+    reporter: state.user.name,
+    note: note.trim() || 'Gambar error',
+    time: new Date().toLocaleString('id-ID')
+  });
+  saveChapterReports();
+  showToast('⚠️ Laporan chapter terkirim ke Admin');
 }
 
 function switchTab(tab) {
@@ -252,6 +382,7 @@ function render() {
     } else if (state.activeTab === 'profil') root.innerHTML = renderProfil();
     else if (state.activeTab === 'pengaturan') root.innerHTML = renderPengaturan();
     else if (state.activeTab === 'leaderboard') root.innerHTML = renderLeaderboard();
+    else if (state.activeTab === 'kontak') root.innerHTML = renderKontakPage();
     else if (state.activeTab === 'series') root.innerHTML = renderSeriesDetail();
     else if (state.activeTab === 'reader') root.innerHTML = renderChapterReader();
     else root.innerHTML = renderHome();
@@ -264,15 +395,16 @@ function render() {
   }
 }
 
+// === SKELETON LOADERS ===
 function renderSkeletonGrid() {
   return (
     '<div class="grid grid-cols-2 gap-3.5">' +
     Array.from({ length: 6 })
       .map(function () {
         return (
-          '<div class="bg-[#14141c] border border-white/[0.06] rounded-2xl overflow-hidden animate-pulse">' +
-          '<div class="aspect-[3/4] bg-[#1e1e2a]"></div>' +
-          '<div class="p-2.5 space-y-2"><div class="h-3 bg-[#242433] rounded w-4/5"></div><div class="h-6 bg-[#1e1e2a] rounded-lg"></div></div>' +
+          '<div class="bg-[#14141c] border border-white/[0.06] rounded-2xl overflow-hidden">' +
+          '<div class="aspect-[3/4] skeleton-shimmer"></div>' +
+          '<div class="p-2.5 space-y-2"><div class="h-3 rounded w-4/5 skeleton-shimmer"></div><div class="h-6 rounded-lg skeleton-shimmer"></div></div>' +
           '</div>'
         );
       })
@@ -281,6 +413,70 @@ function renderSkeletonGrid() {
   );
 }
 
+function renderSliderSkeleton() {
+  return (
+    '<div class="space-y-2">' +
+    '<div class="h-3 w-28 rounded skeleton-shimmer"></div>' +
+    '<div class="flex gap-2.5 overflow-hidden">' +
+    Array.from({ length: 4 })
+      .map(function () {
+        return (
+          '<div class="w-32 flex-shrink-0 rounded-2xl overflow-hidden bg-[#14141c] border border-white/[0.06]">' +
+          '<div class="aspect-[3/4] skeleton-shimmer"></div>' +
+          '<div class="p-2"><div class="h-3 rounded skeleton-shimmer"></div></div>' +
+          '</div>'
+        );
+      })
+      .join('') +
+    '</div></div>'
+  );
+}
+
+function renderSkeletonDetail() {
+  return (
+    '<div class="p-4 space-y-4">' +
+    '<div class="flex items-center justify-between">' +
+    '<div class="w-9 h-9 rounded-xl skeleton-shimmer"></div>' +
+    '<div class="h-3 w-24 rounded skeleton-shimmer"></div>' +
+    '<div class="w-9 h-9 rounded-xl skeleton-shimmer"></div>' +
+    '</div>' +
+    '<div class="flex flex-col items-center space-y-2.5 pt-1">' +
+    '<div class="w-40 aspect-[3/4] rounded-2xl skeleton-shimmer"></div>' +
+    '<div class="h-5 w-48 rounded skeleton-shimmer"></div>' +
+    '<div class="h-3 w-32 rounded skeleton-shimmer"></div>' +
+    '</div>' +
+    '<div class="grid grid-cols-4 gap-2">' +
+    '<div class="h-14 rounded-xl skeleton-shimmer"></div>' +
+    '<div class="h-14 rounded-xl skeleton-shimmer"></div>' +
+    '<div class="h-14 rounded-xl skeleton-shimmer"></div>' +
+    '<div class="h-14 rounded-xl skeleton-shimmer"></div>' +
+    '</div>' +
+    '<div class="h-20 rounded-2xl skeleton-shimmer"></div>' +
+    '<div class="grid grid-cols-2 gap-2.5">' +
+    '<div class="h-11 rounded-xl skeleton-shimmer"></div>' +
+    '<div class="h-11 rounded-xl skeleton-shimmer"></div>' +
+    '</div>' +
+    '<div class="space-y-2 pt-2">' +
+    '<div class="h-3 w-28 rounded skeleton-shimmer"></div>' +
+    '<div class="h-12 rounded-xl skeleton-shimmer"></div>' +
+    '<div class="h-12 rounded-xl skeleton-shimmer"></div>' +
+    '<div class="h-12 rounded-xl skeleton-shimmer"></div>' +
+    '</div>' +
+    '</div>'
+  );
+}
+
+function renderSkeletonReader() {
+  return (
+    '<div class="p-4 space-y-3">' +
+    '<div class="h-10 rounded-xl skeleton-shimmer"></div>' +
+    '<div class="w-full h-96 rounded-2xl skeleton-shimmer"></div>' +
+    '<div class="w-full h-96 rounded-2xl skeleton-shimmer"></div>' +
+    '</div>'
+  );
+}
+
+// === 1. BERANDA ===
 function renderHome() {
   const cats = [
     { key: 'ALL', label: '🔥 Terbaru' },
@@ -306,9 +502,11 @@ function renderHome() {
         : '') +
       '</div>';
 
-  const slideStrip = topSlides.length
+  const slideStrip = state.loadingList
+    ? renderSliderSkeleton()
+    : topSlides.length
     ? '<div class="space-y-2">' +
-      '<div class="flex items-center justify-between"><span class="text-xs font-extrabold text-white">✨ Sorotan Update</span><span class="text-[10px] text-neutral-500">Geser →</span></div>' +
+      '<div class="flex items-center justify-between"><span class="text-xs font-extrabold text-white">✨ Sorotan Update</span><button onclick="openRandomComic()" class="px-2.5 py-1 rounded-lg bg-rose-600/20 border border-rose-500/30 text-[10px] font-extrabold text-rose-300">🎲 Acak Komik</button></div>' +
       '<div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">' +
       topSlides
         .map(function (item) {
@@ -434,6 +632,14 @@ function renderComicGridBody() {
   );
 }
 
+// === 2. DETAIL SERI + BREADCRUMB + RATING BINTANG + RANK BULANAN + KOMENTAR ===
+function rateSeries(seriesId, stars) {
+  state.userRatings[seriesId] = stars;
+  saveUserRatings();
+  addUserExp(5, 'Rating ' + stars + ' Bintang');
+  render();
+}
+
 function getSeriesReactions(seriesId) {
   if (!state.seriesReactionsMap[seriesId]) {
     state.seriesReactionsMap[seriesId] = {};
@@ -518,12 +724,7 @@ function shareSeries(target, title) {
 
 function renderSeriesDetail() {
   if (state.loadingSeries || !state.currentSeries) {
-    return (
-      '<div class="py-24 flex flex-col items-center justify-center gap-3">' +
-      '<div class="spinner w-8 h-8"></div>' +
-      '<p class="text-xs text-neutral-400">Mengambil detail komik...</p>' +
-      '</div>'
-    );
+    return renderSkeletonDetail();
   }
 
   const c = state.currentSeries;
@@ -534,22 +735,32 @@ function renderSeriesDetail() {
   const playChapLabel = histEntry && histEntry.lastChapterId ? '↻ Lanjut (' + (histEntry.lastChapter || 'Baca') + ')' : '▶ Mulai Baca';
   const reacts = getSeriesReactions(c.id);
   const comments = getSeriesComments(c.id);
+  const myStars = Number(state.userRatings[c.id] || 0);
+  const topMonthly = Array.isArray(state.comicsList) ? state.comicsList.slice(0, 3) : [];
 
   return (
     '<div class="p-4 space-y-4">' +
     '<div class="flex items-center justify-between">' +
     '<button onclick="switchTab(\'home\')" class="w-9 h-9 rounded-xl bg-[#16161f] border border-white/10 flex items-center justify-center text-rose-400">←</button>' +
-    '<span class="text-xs font-bold text-neutral-400">Detail Seri</span>' +
-    '<div class="flex items-center gap-1.5">' +
-    '<button onclick="shareSeries(\'wa\', \'' + String(c.title || '').replace(/'/g, '') + '\')" class="px-2.5 h-9 rounded-xl bg-[#16161f] border border-white/10 text-[11px] font-bold text-emerald-400">WA</button>' +
-    '<button onclick="shareSeries(\'x\', \'' + String(c.title || '').replace(/'/g, '') + '\')" class="px-2.5 h-9 rounded-xl bg-[#16161f] border border-white/10 text-[11px] font-bold text-sky-400">X</button>' +
+    '<div class="text-[11px] text-neutral-400 truncate px-2">Beranda › <span class="text-white font-bold">' + c.title + '</span></div>' +
+    '<div class="flex items-center gap-1">' +
+    '<button onclick="shareSeries(\'wa\', \'' + String(c.title || '').replace(/'/g, '') + '\')" class="px-2 h-9 rounded-xl bg-[#16161f] border border-white/10 text-[10px] font-bold text-emerald-400">WA</button>' +
+    '<button onclick="shareSeries(\'x\', \'' + String(c.title || '').replace(/'/g, '') + '\')" class="px-2 h-9 rounded-xl bg-[#16161f] border border-white/10 text-[10px] font-bold text-sky-400">X</button>' +
     '<button onclick="shareSeries(\'copy\', \'' + String(c.title || '').replace(/'/g, '') + '\')" class="w-9 h-9 rounded-xl bg-[#16161f] border border-white/10 flex items-center justify-center text-neutral-300">↗</button>' +
     '</div>' +
     '</div>' +
     '<div class="flex flex-col items-center text-center space-y-2.5 pt-1">' +
-    '<img src="' + c.cover + '" class="w-40 aspect-[3/4] rounded-2xl object-cover shadow-2xl border border-white/10" />' +
+    (c.cover ? '<img src="' + c.cover + '" class="w-40 aspect-[3/4] rounded-2xl object-cover shadow-2xl border border-white/10" />' : '') +
     '<h1 class="text-lg font-extrabold text-white px-2 leading-snug">' + c.title + '</h1>' +
     '<p class="text-xs font-bold text-rose-400">' + (c.type || '') + (c.status ? ' • ' + c.status : '') + (c.releaseYear ? ' • ' + c.releaseYear : '') + '</p>' +
+    '<div class="flex items-center gap-1 bg-[#14141c] border border-white/[0.07] px-3 py-1.5 rounded-xl">' +
+    [1, 2, 3, 4, 5]
+      .map(function (s) {
+        return '<button onclick="rateSeries(\'' + c.id + '\', ' + s + ')" class="text-base ' + (s <= myStars ? 'text-amber-400' : 'text-neutral-600') + '">★</button>';
+      })
+      .join('') +
+    '<span class="text-[11px] text-neutral-400 ml-1">' + (myStars ? myStars + '/5' : 'Beri Rating') + '</span>' +
+    '</div>' +
     '</div>' +
     '<div class="grid grid-cols-4 gap-2">' +
     '<div class="bg-[#14141c] border border-white/[0.07] rounded-xl py-2.5 text-center"><div class="text-sm font-extrabold text-rose-400">' + (c.rating != null ? c.rating : '-') + '</div><div class="text-[10px] text-neutral-400">Rating</div></div>' +
@@ -577,15 +788,31 @@ function renderSeriesDetail() {
     '<h3 class="text-xs font-bold text-neutral-400 uppercase tracking-wider">Daftar Chapter (' + (c.chapters ? c.chapters.length : 0) + ')</h3>' +
     (c.chapters || [])
       .map(function (ch) {
+        const isRead = state.readChapters.includes(String(ch.id));
         return (
-          '<div onclick="openChapterReader(\'' + ch.id + '\', \'' + String(ch.title || '').replace(/'/g, '') + '\')" class="flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3 rounded-xl cursor-pointer hover:bg-[#1c1c26]">' +
-          '<div><span class="text-xs font-bold text-white">' + ch.title + '</span><p class="text-[11px] text-neutral-500 mt-0.5">' + (ch.date || '') + '</p></div>' +
-          '<span class="text-xs font-bold text-rose-400">Baca →</span>' +
+          '<div onclick="openChapterReader(\'' + ch.id + '\', \'' + String(ch.title || '').replace(/'/g, '') + '\')" class="flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3 rounded-xl cursor-pointer hover:bg-[#1c1c26] ' + (isRead ? 'opacity-55' : '') + '">' +
+          '<div><span class="text-xs font-bold ' + (isRead ? 'text-neutral-400' : 'text-white') + '">' + ch.title + (isRead ? ' ✓' : '') + '</span><p class="text-[11px] text-neutral-500 mt-0.5">' + (ch.date || '') + '</p></div>' +
+          '<span class="text-xs font-bold text-rose-400">' + (isRead ? 'Dibaca' : 'Baca →') + '</span>' +
           '</div>'
         );
       })
       .join('') +
     '</div>' +
+    (topMonthly.length
+      ? '<div class="space-y-2 pt-2 border-t border-white/10"><h3 class="text-xs font-extrabold text-white uppercase tracking-wider">🔥 Rank Populer Bulan Ini</h3>' +
+        topMonthly
+          .map(function (m, idx) {
+            return (
+              '<div onclick="openSeries(\'' + m.id + '\')" class="flex items-center gap-3 bg-[#14141c] border border-white/[0.07] p-2.5 rounded-xl cursor-pointer">' +
+              '<span class="text-xs font-extrabold text-rose-400 w-5">#' + (idx + 1) + '</span>' +
+              '<img src="' + m.cover + '" class="w-9 h-12 rounded-lg object-cover" />' +
+              '<div class="min-w-0 flex-1"><p class="text-xs font-bold text-white truncate">' + m.title + '</p><p class="text-[10px] text-neutral-400">' + (m.latestChapterLabel || m.type || '') + '</p></div>' +
+              '</div>'
+            );
+          })
+          .join('') +
+        '</div>'
+      : '') +
     '<div class="space-y-3 pt-3 border-t border-white/10">' +
     '<h3 class="text-xs font-extrabold text-white uppercase tracking-wider">Komentar (' + comments.length + ')</h3>' +
     '<form onsubmit="addSeriesComment(event, \'' + c.id + '\')" class="flex gap-2">' +
@@ -630,42 +857,68 @@ function toggleCurrentBookmark() {
   render();
 }
 
+// === 3. CHAPTER READER PRO ===
 function renderChapterReader() {
   if (state.loadingReader) {
-    return (
-      '<div class="py-24 flex flex-col items-center justify-center gap-3">' +
-      '<div class="spinner w-8 h-8"></div>' +
-      '<p class="text-xs text-neutral-400">Memuat halaman chapter...</p>' +
-      '</div>'
-    );
+    return renderSkeletonReader();
   }
 
+  const totalPages = state.readerPages.length;
   const widthClass = state.readerFitWidth ? 'w-full h-auto block cursor-zoom-in' : 'max-w-full h-auto block mx-auto cursor-zoom-in';
   const gapClass = state.readerGap ? 'space-y-2 py-2' : 'space-y-0';
   const lightboxHtml = state.lightboxSrc
     ? '<div onclick="state.lightboxSrc=null; render()" class="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-3"><img src="' + state.lightboxSrc + '" class="max-h-full max-w-full object-contain" /></div>'
     : '';
 
+  const pageJumpSelect = totalPages
+    ? '<select onchange="jumpToReaderPage(this.value)" class="bg-[#16161f] border border-white/10 rounded-lg px-1.5 py-1 text-[10px] font-bold text-neutral-200">' +
+      state.readerPages
+        .map(function (_, i) {
+          return '<option value="' + i + '"' + (i === state.readerPageIdx ? ' selected' : '') + '>Hal ' + (i + 1) + '/' + totalPages + '</option>';
+        })
+        .join('') +
+      '</select>'
+    : '';
+
+  let imagesHtml = '<p class="py-16 text-xs text-neutral-500">Halaman chapter tidak tersedia.</p>';
+  if (totalPages) {
+    if (state.readerMode === 'page') {
+      const currentSrc = state.readerPages[state.readerPageIdx] || state.readerPages[0];
+      imagesHtml =
+        '<div class="relative w-full flex flex-col items-center">' +
+        '<img src="' + currentSrc + '" onclick="state.lightboxSrc=\'' + String(currentSrc).replace(/'/g, '') + '\'; render()" class="' + widthClass + '" />' +
+        '<div class="w-full grid grid-cols-2 gap-2 p-3 bg-[#0e0e14]">' +
+        '<button onclick="stepReaderPage(-1)" class="py-2 rounded-xl bg-[#16161f] text-xs font-bold text-white">‹ Hal Sebelumnya</button>' +
+        '<button onclick="stepReaderPage(1)" class="py-2 rounded-xl bg-rose-600 text-xs font-bold text-white">Hal Berikutnya ›</button>' +
+        '</div></div>';
+    } else {
+      imagesHtml = state.readerPages
+        .map(function (src, i) {
+          return '<img id="readerImg_' + i + '" src="' + src + '" onclick="state.lightboxSrc=\'' + String(src || '').replace(/'/g, '') + '\'; render()" class="' + widthClass + '" loading="lazy" />';
+        })
+        .join('');
+    }
+  }
+
   return (
     '<div class="space-y-3 pb-6">' +
     lightboxHtml +
-    '<div class="sticky top-14 z-20 bg-[#0b0b0f]/95 backdrop-blur-md border-b border-white/10 px-2.5 py-2 flex items-center justify-between gap-1.5">' +
-    '<button onclick="stopAutoScroll(); state.activeTab=\'series\'; render()" class="px-2 py-1.5 rounded-lg bg-[#16161f] text-xs font-bold text-rose-400">← Seri</button>' +
+    '<div class="sticky top-14 z-20 bg-[#0b0b0f]/95 backdrop-blur-md border-b border-white/10 px-2.5 py-2 space-y-1.5">' +
+    '<div class="flex items-center justify-between gap-1.5">' +
+    '<button onclick="stopAutoScroll(); state.activeTab=\'series\'; render()" class="px-2 py-1 rounded-lg bg-[#16161f] text-xs font-bold text-rose-400">← Seri</button>' +
     '<span class="text-xs font-bold text-white truncate flex-1 text-center">' + state.readerTitle + '</span>' +
-    '<div class="flex items-center gap-1">' +
-    '<button onclick="cycleAutoScroll()" class="px-2 py-1.5 rounded-lg text-[10px] font-bold ' + (state.autoScrollSpeed ? 'bg-rose-600 text-white' : 'bg-[#16161f] text-neutral-300') + '">Scroll ' + (state.autoScrollSpeed || 'Off') + '</button>' +
-    '<button onclick="state.readerGap=!state.readerGap; render()" class="px-2 py-1.5 rounded-lg bg-[#16161f] text-[10px] font-bold text-neutral-300">Spasi</button>' +
-    '<button onclick="state.readerFitWidth=!state.readerFitWidth; render()" class="px-2 py-1.5 rounded-lg bg-[#16161f] text-[10px] font-bold text-neutral-200">' + (state.readerFitWidth ? 'Full' : 'Fit') + '</button>' +
+    '<button onclick="reportBrokenChapter()" class="px-2 py-1 rounded-lg bg-[#16161f] text-[10px] font-bold text-amber-400">⚠️ Lapor</button>' +
+    '</div>' +
+    '<div class="flex items-center justify-between gap-1 overflow-x-auto no-scrollbar">' +
+    pageJumpSelect +
+    '<button onclick="state.readerMode = state.readerMode===\'strip\' ? \'page\' : \'strip\'; render()" class="px-2 py-1 rounded-lg bg-[#16161f] text-[10px] font-bold text-neutral-200">' + (state.readerMode === 'strip' ? 'Mode: Strip' : 'Mode: Page') + '</button>' +
+    '<button onclick="cycleAutoScroll()" class="px-2 py-1 rounded-lg text-[10px] font-bold ' + (state.autoScrollSpeed ? 'bg-rose-600 text-white' : 'bg-[#16161f] text-neutral-300') + '">Scroll ' + (state.autoScrollSpeed || 'Off') + '</button>' +
+    '<button onclick="state.readerGap=!state.readerGap; render()" class="px-2 py-1 rounded-lg bg-[#16161f] text-[10px] font-bold text-neutral-300">Spasi</button>' +
+    '<button onclick="state.readerFitWidth=!state.readerFitWidth; render()" class="px-2 py-1 rounded-lg bg-[#16161f] text-[10px] font-bold text-neutral-200">' + (state.readerFitWidth ? 'Full' : 'Fit') + '</button>' +
     '</div>' +
     '</div>' +
     '<div class="flex flex-col items-center bg-black ' + gapClass + '">' +
-    (state.readerPages.length
-      ? state.readerPages
-          .map(function (src) {
-            return '<img src="' + src + '" onclick="state.lightboxSrc=\'' + String(src || '').replace(/'/g, '') + '\'; render()" class="' + widthClass + '" loading="lazy" />';
-          })
-          .join('')
-      : '<p class="py-16 text-xs text-neutral-500">Halaman chapter tidak tersedia.</p>') +
+    imagesHtml +
     '</div>' +
     '<div class="px-4 grid grid-cols-2 gap-2.5 pt-1">' +
     '<button onclick="stepChapter(\'prev\')" class="py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold text-white">← Chapter Sebelumnya</button>' +
@@ -675,16 +928,29 @@ function renderChapterReader() {
   );
 }
 
+// === 4. JELAJAH KOMIK + GENRE + STATUS + SORTIR + A–Z ===
 function renderKomikList() {
   const letters = ['ALL', '#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
 
   return (
-    '<div class="p-4 space-y-3.5">' +
-    '<h1 class="text-xl font-extrabold">Jelajah Komik</h1>' +
+    '<div class="p-4 space-y-3">' +
+    '<div class="flex items-center justify-between"><h1 class="text-xl font-extrabold">Jelajah Komik</h1><button onclick="openRandomComic()" class="px-3 py-1.5 rounded-xl bg-rose-600/20 border border-rose-500/30 text-xs font-extrabold text-rose-300">🎲 Acak</button></div>' +
     '<form onsubmit="event.preventDefault(); loadComicsFromApi({ q: document.getElementById(\'searchComicInput\').value, page: 1 })" class="flex gap-2">' +
     '<input id="searchComicInput" type="text" value="' + (state.searchQuery || '') + '" placeholder="Cari judul manhwa, manhua, manga..." class="flex-1 bg-[#16161f] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500" />' +
     '<button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Cari</button>' +
     '</form>' +
+    '<div class="flex gap-1.5 overflow-x-auto no-scrollbar">' +
+    genrePresets
+      .map(function (g) {
+        const active = state.selectedGenre === g;
+        return (
+          '<button onclick="state.selectedGenre=\'' + g + '\'; render()" class="px-3 py-1.5 rounded-xl text-[11px] font-bold flex-shrink-0 ' +
+          (active ? 'bg-rose-600 text-white' : 'bg-[#16161f] text-neutral-300 border border-white/10') +
+          '">' + (g === 'ALL' ? 'Semua Genre' : g) + '</button>'
+        );
+      })
+      .join('') +
+    '</div>' +
     '<div class="flex items-center gap-2">' +
     '<select onchange="state.selectedStatus=this.value; render()" class="bg-[#16161f] border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-neutral-200">' +
     '<option value="ALL"' + (state.selectedStatus === 'ALL' ? ' selected' : '') + '>Status: Semua</option>' +
@@ -714,15 +980,21 @@ function renderKomikList() {
   );
 }
 
+// === 5. PUSTAKA (BOOKMARK + RIWAYAT LANJUT LANGSUNG) ===
 function renderPustaka() {
   const historyHtml = state.history.length
     ? '<div class="space-y-2">' +
       state.history
         .map(function (h) {
           return (
-            '<div onclick="openSeries(\'' + h.id + '\')" class="flex items-center gap-3 bg-[#14141c] border border-white/[0.07] p-2.5 rounded-2xl cursor-pointer">' +
+            '<div class="flex items-center justify-between gap-2 bg-[#14141c] border border-white/[0.07] p-2.5 rounded-2xl">' +
+            '<div onclick="openSeries(\'' + h.id + '\')" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">' +
             '<img src="' + h.cover + '" class="w-11 h-14 rounded-xl object-cover bg-[#1c1c26]" />' +
             '<div class="min-w-0 flex-1"><h4 class="text-xs font-bold text-white truncate">' + h.title + '</h4><p class="text-[11px] text-rose-400 truncate">' + (h.lastChapter || 'Terakhir dibaca') + '</p></div>' +
+            '</div>' +
+            (h.lastChapterId
+              ? '<button onclick="openChapterReader(\'' + h.lastChapterId + '\', \'' + String(h.lastChapter || 'Lanjut').replace(/'/g, '') + '\')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-[11px] font-extrabold flex-shrink-0">Lanjut ▶</button>'
+              : '') +
             '</div>'
           );
         })
@@ -758,6 +1030,7 @@ function renderPustaka() {
   );
 }
 
+// === 6. KOMUNITAS, CHAT, FORUM & LEADERBOARD ===
 function renderSyncBadge() {
   if (state.syncStatus === 'online') {
     return '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-400">● LIVE (' + (state.syncSource || 'sync') + ')</span>';
@@ -787,6 +1060,7 @@ function renderChatDirectory() {
     '<button onclick="openChannel(\'pengumuman\')" class="w-full flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3.5 rounded-2xl text-left"><span class="text-sm font-bold text-white">📢 #pengumuman</span><span class="text-xs text-rose-400 font-bold">Buka →</span></button>' +
     '<button onclick="openChannel(\'umum\')" class="w-full flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3.5 rounded-2xl text-left"><span class="text-sm font-bold text-white">💬 #obrolan-umum (' + umumMessages.length + ')</span><span class="text-xs text-rose-400 font-bold">Buka →</span></button>' +
     '<button onclick="switchTab(\'leaderboard\')" class="w-full flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3.5 rounded-2xl text-left"><span class="text-sm font-bold text-white">⚡ Top EXP Leaderboard (' + leaderboardUsers.length + ')</span><span class="text-xs text-rose-400 font-bold">Lihat →</span></button>' +
+    '<button onclick="switchTab(\'kontak\')" class="w-full flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3.5 rounded-2xl text-left"><span class="text-sm font-bold text-white">📩 Request Judul & Kontak Admin</span><span class="text-xs text-rose-400 font-bold">Kirim →</span></button>' +
     '</div>'
   );
 }
@@ -841,7 +1115,7 @@ function renderPengumumanChannel() {
   return (
     '<div class="p-4 space-y-3">' +
     '<button onclick="state.activeChannel=null; render()" class="text-xs font-bold text-rose-400">← Kembali</button>' +
-    '<div class="bg-[#1e1218] border-l-2 border-rose-500 rounded-r-2xl p-3.5 space-y-1.5"><p class="text-xs font-extrabold text-rose-400">Kanal Pengumuman</p><p class="text-xs text-neutral-300">' + (pengumumanReactions.length ? 'Reaksi tersimpan di browser.' : 'Belum ada reaksi (0).') + '</p></div>' +
+    '<div class="bg-[#1e1218] border-l-2 border-rose-500 rounded-r-2xl p-3.5 space-y-1.5"><p class="text-xs font-extrabold text-rose-400">Kanal Pengumuman</p><p class="text-xs text-neutral-300">' + (pengumumanReactions.length ? 'Reaksi tersimpan.' : 'Belum ada reaksi (0).') + '</p></div>' +
     '<div class="flex flex-wrap gap-1.5">' +
     pengumumanReactions.map(function (r) { return '<button onclick="togglePengumumanReaction(\'' + r.id + '\')" class="react-pill ' + (r.active ? 'active' : '') + '"><img src="' + r.img + '" class="react-avatar" /><span>' + r.count + '</span></button>'; }).join('') +
     '</div>' +
@@ -904,15 +1178,85 @@ function sendChatMessage(e) {
   render();
 }
 
+// === 7. KONTAK / REQUEST JUDUL ===
+function submitContactRequest(e) {
+  e.preventDefault();
+  const subj = document.getElementById('contactSubjectInput').value.trim();
+  const msg = document.getElementById('contactBodyInput').value.trim();
+  if (!subj || !msg) {
+    showToast('Lengkapi subjek dan pesan dulu');
+    return;
+  }
+  state.contactMessages.unshift({
+    id: 'cnt_' + Date.now(),
+    sender: state.user.name,
+    subject: subj,
+    message: msg,
+    time: new Date().toLocaleString('id-ID')
+  });
+  saveContactMessages();
+  document.getElementById('contactSubjectInput').value = '';
+  document.getElementById('contactBodyInput').value = '';
+  addUserExp(10, 'Kirim Request');
+  render();
+}
+
+function renderKontakPage() {
+  return (
+    '<div class="p-4 space-y-4">' +
+    '<button onclick="switchTab(\'komunitas\')" class="text-xs font-bold text-rose-400">← Kembali</button>' +
+    '<h1 class="text-lg font-extrabold">📩 Request Judul & Kontak</h1>' +
+    '<form onsubmit="submitContactRequest(event)" class="bg-[#14141c] border border-white/10 rounded-2xl p-3.5 space-y-2.5">' +
+    '<input id="contactSubjectInput" type="text" placeholder="Judul komik / topik..." class="w-full bg-[#16161f] border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />' +
+    '<textarea id="contactBodyInput" rows="3" placeholder="Tulis request atau masukan untuk admin..." class="w-full bg-[#16161f] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"></textarea>' +
+    '<button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Kirim Pesan</button>' +
+    '</form>' +
+    (state.contactMessages.length
+      ? '<div class="space-y-2"><h2 class="text-xs font-bold text-neutral-400 uppercase">Riwayat Pesan (' + state.contactMessages.length + ')</h2>' +
+        state.contactMessages
+          .map(function (m) {
+            return '<div class="bg-[#14141c] border border-white/[0.07] p-3 rounded-xl space-y-1"><div class="flex justify-between"><span class="text-xs font-bold text-white">' + m.subject + '</span><span class="text-[10px] text-neutral-500">' + m.time + '</span></div><p class="text-xs text-neutral-300">' + m.message + '</p></div>';
+          })
+          .join('') +
+        '</div>'
+      : '') +
+    '</div>'
+  );
+}
+
+// === 8. PROFIL, ADMIN DASHBOARD & PENGATURAN ===
 function renderProfil() {
   const expInfo = getExpLevelInfo(state.user.exp);
   const displayName = state.auth && state.auth.isLoggedIn ? state.user.name : 'Tamu';
   const displayHandle = state.auth && state.auth.isLoggedIn ? state.user.username : '@guest';
 
+  const adminPanel = isAdmin()
+    ? '<div class="bg-[#14141c] border border-rose-500/25 rounded-2xl p-3.5 space-y-2.5">' +
+      '<p class="text-xs font-extrabold text-rose-400">📊 Statistik & Panel Admin</p>' +
+      '<div class="grid grid-cols-3 gap-2 text-center">' +
+      '<div class="bg-[#1c1c26] rounded-xl p-2"><div class="text-sm font-extrabold text-white">' + state.bookmarks.length + '</div><div class="text-[10px] text-neutral-400">Bookmark</div></div>' +
+      '<div class="bg-[#1c1c26] rounded-xl p-2"><div class="text-sm font-extrabold text-white">' + state.chapterReports.length + '</div><div class="text-[10px] text-neutral-400">Laporan</div></div>' +
+      '<div class="bg-[#1c1c26] rounded-xl p-2"><div class="text-sm font-extrabold text-white">' + state.contactMessages.length + '</div><div class="text-[10px] text-neutral-400">Request</div></div>' +
+      '</div>' +
+      (state.chapterReports.length
+        ? '<div class="space-y-1.5 pt-1"><div class="flex justify-between items-center"><span class="text-[11px] font-bold text-amber-400">Laporan Chapter Rusak:</span><button onclick="state.chapterReports=[]; saveChapterReports(); render()" class="text-[10px] text-neutral-400">Hapus Semua</button></div>' +
+          state.chapterReports
+            .slice(0, 5)
+            .map(function (r) {
+              return '<div class="bg-[#1c1c26] p-2 rounded-lg text-[11px]"><p class="font-bold text-white">' + r.seriesTitle + ' • ' + r.chapterTitle + '</p><p class="text-neutral-400">' + r.note + ' (' + r.time + ')</p></div>';
+            })
+            .join('') +
+          '</div>'
+        : '') +
+      '</div>'
+    : '';
+
   return (
     '<div class="p-4 space-y-4">' +
     '<div class="flex items-center gap-3"><img src="' + state.user.avatar + '" class="w-16 h-16 rounded-full border-2 border-rose-500" /><div><div class="flex items-center gap-2"><h2 class="text-lg font-extrabold text-white">' + displayName + '</h2>' + (isAdmin() ? '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-extrabold">ADMIN</span>' : '<span class="px-2 py-0.5 rounded bg-white/10 text-neutral-300 text-[10px] font-bold">MEMBER</span>') + '</div><p class="text-xs text-neutral-400">' + displayHandle + '</p><p class="text-xs font-bold text-rose-400 mt-0.5">Lv. ' + expInfo.level + ' • ' + expInfo.title + '</p></div></div>' +
     '<div class="bg-[#14141c] border border-white/10 rounded-2xl p-3.5 space-y-2"><div class="flex justify-between text-xs"><span class="font-bold text-white">⚡ Total EXP</span><span class="font-extrabold text-rose-400">' + state.user.exp.toLocaleString('id-ID') + ' EXP</span></div><div class="w-full h-2.5 bg-[#0b0b0f] rounded-full overflow-hidden"><div class="h-full bg-rose-600" style="width:' + expInfo.percent + '%"></div></div></div>' +
+    adminPanel +
+    '<button onclick="toggleDimTheme()" class="w-full py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold text-neutral-200">🌓 Mode Layar: ' + (state.dimTheme ? 'Dim Malam' : 'Hitam Pekat') + '</button>' +
     '<button onclick="toggleAdminRole()" class="w-full py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold text-rose-400">' + (isAdmin() ? '🔒 Mode Admin Aktif (Klik untuk ke Member)' : '🔓 Aktifkan Akses Admin') + '</button>' +
     (isAdmin()
       ? '<button onclick="toggleMaintenanceMode()" class="w-full py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold ' + (state.maintenanceMode ? 'text-amber-400' : 'text-neutral-300') + '">🛠️ Maintenance Mode: ' + (state.maintenanceMode ? 'ON' : 'OFF') + '</button>'
@@ -952,6 +1296,8 @@ function exportBackupJson() {
     exp: state.user.exp,
     bookmarks: state.bookmarks,
     history: state.history,
+    readChapters: state.readChapters,
+    userRatings: state.userRatings,
     commentsMap: state.commentsMap,
     seriesReactionsMap: state.seriesReactionsMap,
     chat: umumMessages,
@@ -986,6 +1332,14 @@ function importBackupJson(event) {
       if (Array.isArray(data.history)) {
         state.history = data.history;
         localStorage.setItem('dc_history', JSON.stringify(state.history));
+      }
+      if (Array.isArray(data.readChapters)) {
+        state.readChapters = data.readChapters;
+        localStorage.setItem('dc_read_chapters', JSON.stringify(state.readChapters));
+      }
+      if (data.userRatings && typeof data.userRatings === 'object') {
+        state.userRatings = data.userRatings;
+        saveUserRatings();
       }
       if (data.commentsMap && typeof data.commentsMap === 'object') {
         state.commentsMap = data.commentsMap;
@@ -1233,6 +1587,22 @@ function showToast(msg) {
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 2400);
 }
+
+// Keyboard Shortcuts untuk Reader (Panah Kiri/Kanan & F)
+document.addEventListener('keydown', function (e) {
+  if (state.activeTab !== 'reader') return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.key === 'ArrowLeft') {
+    if (state.readerMode === 'page') stepReaderPage(-1);
+    else stepChapter('prev');
+  } else if (e.key === 'ArrowRight') {
+    if (state.readerMode === 'page') stepReaderPage(1);
+    else stepChapter('next');
+  } else if (e.key === 'f' || e.key === 'F') {
+    state.readerFitWidth = !state.readerFitWidth;
+    render();
+  }
+});
 
 const hdrAvatar = document.getElementById('headerAvatarImg');
 if (hdrAvatar && state.user && state.user.avatar) {
