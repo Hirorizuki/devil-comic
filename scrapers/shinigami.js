@@ -79,11 +79,9 @@ async function callShinigami(route, params = {}) {
   if (!res.data || typeof res.data !== 'object') {
     throw new Error(`Respons Shinigami tidak valid (${route})`);
   }
-
   if (res.data.retcode !== 0) {
     throw new Error(res.data.message || `Shinigami retcode ${res.data.retcode} pada ${route}`);
   }
-
   return res.data;
 }
 
@@ -135,12 +133,8 @@ async function fetchList({ type = 'ALL', q = '', page = 1 }, buildImgUrl) {
     sort_order: 'desc'
   };
 
-  if (q && q.trim()) {
-    params.q = q.trim();
-  }
-  if (formatParam) {
-    params.format = formatParam;
-  }
+  if (q && q.trim()) params.q = q.trim();
+  if (formatParam) params.format = formatParam;
 
   const body = await callShinigami('/manga/list', params);
   const rows = Array.isArray(body.data) ? body.data : [];
@@ -148,7 +142,6 @@ async function fetchList({ type = 'ALL', q = '', page = 1 }, buildImgUrl) {
 
   const seen = new Set();
   const items = [];
-
   for (const row of rows) {
     if (!row || row.deleted_at) continue;
     const titleLower = String(row.title || '').toLowerCase();
@@ -162,20 +155,13 @@ async function fetchList({ type = 'ALL', q = '', page = 1 }, buildImgUrl) {
   }
 
   const hasNext = typeof meta.has_next === 'boolean' ? meta.has_next : rows.length >= limit;
-
-  return {
-    items,
-    hasNext,
-    totalPages: null
-  };
+  return { items, hasNext, totalPages: null };
 }
 
 async function fetchDetail(uuid, buildImgUrl) {
   const detailBody = await callShinigami(`/manga/detail/${uuid}`);
   const info = detailBody.data;
-  if (!info) {
-    throw new Error('Detail komik tidak ditemukan.');
-  }
+  if (!info) throw new Error('Detail komik tidak ditemukan.');
 
   const chapBody = await callShinigami(`/chapter/${uuid}/list`, {
     page: 1,
