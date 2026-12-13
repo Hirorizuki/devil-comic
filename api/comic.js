@@ -112,18 +112,22 @@ module.exports = async (req, res) => {
       const refererHeader = ref ? decodeURIComponent(String(ref)) : DEFAULT_REFERER;
       const ua = shinigamiScraper?.HEADERS?.['User-Agent'] || DEFAULT_UA;
 
-      const imgRes = await axios.get(targetImg, {
-        responseType: 'arraybuffer',
-        headers: {
-          'User-Agent': ua,
-          Referer: refererHeader,
-          Origin: 'https://s1.shinigami.mx'
-        },
-        timeout: 15000
-      });
-      res.setHeader('Content-Type', imgRes.headers['content-type'] || 'image/jpeg');
-      res.setHeader('Cache-Control', 'public, max-age=86400');
-      return res.send(Buffer.from(imgRes.data));
+      try {
+        const imgRes = await axios.get(targetImg, {
+          responseType: 'arraybuffer',
+          headers: {
+            'User-Agent': ua,
+            Referer: refererHeader,
+            Origin: 'https://s1.shinigami.mx'
+          },
+          timeout: 12000
+        });
+        res.setHeader('Content-Type', imgRes.headers['content-type'] || 'image/jpeg');
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        return res.send(Buffer.from(imgRes.data));
+      } catch (_) {
+        return res.redirect(302, targetImg);
+      }
     }
 
     if (action === 'list' || !action) {
