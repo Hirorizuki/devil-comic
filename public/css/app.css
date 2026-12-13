@@ -1,66 +1,106 @@
-@keyframes dcShimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-.skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.04) 25%,
-    rgba(255, 255, 255, 0.11) 50%,
-    rgba(255, 255, 255, 0.04) 75%
-  );
-  background-size: 200% 100%;
-  animation: dcShimmer 1.35s ease-in-out infinite;
-}
-
-body.theme-dim {
-  background-color: #121218 !important;
-  color: #e5e7eb !important;
-}
-
+/* DEVILCOMIC — MAIN STYLESHEET */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
-
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-.react-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0.6rem;
-  border-radius: 9999px;
-  background-color: #1c1c26;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 11px;
-  font-weight: 700;
-  color: #e5e5e5;
+body.theme-dim {
+  background-color: #141418 !important;
+  color: #e4e4e7 !important;
 }
-
-.react-pill.active {
-  border-color: rgba(244, 63, 94, 0.6);
-  background-color: rgba(244, 63, 94, 0.15);
-  color: #fda4af;
-}
-
-.react-avatar {
-  width: 16px;
-  height: 16px;
-  border-radius: 9999px;
-  object-fit: cover;
+body.theme-dim #app {
+  background-color: #141418 !important;
 }
 
 .sticker-msg {
-  width: 96px;
-  height: 96px;
-  border-radius: 0.75rem;
+  width: 112px;
+  height: 112px;
   object-fit: cover;
+  border-radius: 16px;
+  background: #1a1a24;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sticker-caption-overlay {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  right: 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow:
+    -1.5px -1.5px 0 #000,
+    1.5px -1.5px 0 #000,
+    -1.5px 1.5px 0 #000,
+    1.5px 1.5px 0 #000,
+    0 2px 6px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  line-height: 1.15;
+}
+
+.react-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 4px;
+  border-radius: 999px;
+  background: #1b1b26;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  font-weight: 700;
+  color: #e4e4e7;
+  transition: all 0.15s ease;
+}
+.react-pill.active {
+  background: rgba(244, 63, 94, 0.18);
+  border-color: rgba(244, 63, 94, 0.55);
+  color: #fda4af;
+}
+.react-avatar {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  object-fit: cover;
+  background: #272736;
+}
+
+.spinner {
+  border: 3px solid rgba(255, 255, 255, 0.15);
+  border-top-color: #f43f5e;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: #171722;
+}
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.06),
+    transparent
+  );
+  animation: shimmerSlide 1.35s infinite;
+}
+@keyframes shimmerSlide {
+  100% {
+    transform: translateX(100%);
+  }
 }
