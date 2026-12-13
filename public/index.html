@@ -28,9 +28,9 @@
 </head>
 <body class="min-h-screen flex flex-col pb-20 selection:bg-amber-400 selection:text-black">
 
-    <!-- HEADER ATAS BERSIH -->
+    <!-- HEADER ATAS -->
     <header class="bg-[#111318]/95 backdrop-blur-md border-b border-zinc-800/80 sticky top-0 z-40">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
             <a href="#" onclick="event.preventDefault(); switchView('home');" class="flex items-center gap-2 shrink-0">
                 <div class="w-8 h-8 rounded-lg bg-amber-400 flex items-center justify-center font-black text-zinc-950 shadow-md">
                     D
@@ -40,8 +40,15 @@
                 </span>
             </a>
 
-            <!-- Area Akun / Login Google -->
-            <div id="authArea" class="shrink-0"></div>
+            <!-- Tombol Admin (Hanya muncul jika login sebagai blood.demon.cry@gmail.com) + Area Akun -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" id="headerAdminBtn" onclick="switchView('admin')"
+                    class="hidden items-center gap-1 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-xs font-bold px-3 py-1.5 rounded-full transition">
+                    <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="currentColor"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Admin</span>
+                </button>
+                <div id="authArea" class="shrink-0"></div>
+            </div>
         </div>
 
         <!-- Bar Pencarian -->
@@ -54,18 +61,41 @@
         </form>
     </header>
 
-    <!-- TOAST EXP / LEVEL UP / NOTIF -->
+    <!-- TOAST NOTIFIKASI -->
     <div id="expToast" class="fixed top-20 right-4 z-50 hidden bg-[#181a20] border border-amber-400/60 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2">
-        <span class="bg-amber-400 text-zinc-950 px-1.5 py-0.5 rounded font-black">+EXP</span>
-        <span id="expToastText">Mendapatkan +25 EXP!</span>
+        <span class="bg-amber-400 text-zinc-950 px-1.5 py-0.5 rounded font-black">INFO</span>
+        <span id="expToastText">Notifikasi</span>
     </div>
 
     <!-- MAIN CONTENT -->
     <main class="max-w-5xl mx-auto px-3.5 py-4 flex-grow w-full">
 
+        <!-- BANNER PENGUMUMAN ADMIN (GLOBAL REAL-TIME) -->
+        <div id="globalAnnouncementBanner" class="hidden mb-4 rounded-2xl px-4 py-3 border text-xs sm:text-sm flex items-start gap-2.5">
+            <span id="announcementIcon" class="text-base leading-none mt-0.5">📢</span>
+            <div class="flex-grow min-w-0">
+                <p id="announcementText" class="font-medium leading-relaxed break-words"></p>
+            </div>
+        </div>
+
         <!-- ==================== 1. VIEW HOME ==================== -->
         <section id="view-home" class="space-y-4">
-            <!-- Filter Chip Ala Shinigami -->
+
+            <!-- Rak Rekomendasi Pilihan Admin (Muncul jika ada komik yang di-pin admin) -->
+            <div id="featuredSection" class="hidden space-y-2.5 bg-[#14161c] border border-zinc-800/90 rounded-2xl p-3.5">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-amber-400 text-sm">★</span>
+                        <h2 class="text-xs sm:text-sm font-extrabold text-white uppercase tracking-wide">Rekomendasi Admin</h2>
+                    </div>
+                    <span class="text-[10px] text-sky-400 font-semibold flex items-center gap-1">
+                        Verified Pick
+                    </span>
+                </div>
+                <div id="featuredComicsRow" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+            </div>
+
+            <!-- Filter Chip -->
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
                 <button type="button" onclick="filterType('ALL')" id="type-ALL" class="type-btn bg-amber-400 text-zinc-950 text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shrink-0 transition">
                     <span>🔥</span> <span>Terbaru</span>
@@ -90,7 +120,7 @@
             <!-- Grid Kartu Komik 2 Kolom di HP -->
             <div id="latestComicsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
 
-            <!-- Pagination (Tombol Next Polos Tanpa Warna Kuning) -->
+            <!-- Pagination Polos Tanpa Kuning -->
             <div class="flex items-center justify-center gap-3 pt-4">
                 <button type="button" id="prevPageBtn" onclick="changePage(-1)" class="bg-[#181a20] hover:bg-zinc-800 active:bg-zinc-800 disabled:opacity-40 text-zinc-200 text-xs font-semibold px-4 py-2 rounded-xl border border-zinc-800 transition">&larr; Prev</button>
                 <span id="pageIndicator" class="text-xs font-bold text-zinc-300">Halaman 1</span>
@@ -110,7 +140,10 @@
         <!-- ==================== 3. VIEW KOMUNITAS ==================== -->
         <section id="view-community" class="hidden max-w-2xl mx-auto space-y-5">
             <div class="bg-[#14161c] border border-zinc-800 rounded-2xl p-4">
-                <h2 class="text-base font-bold text-white mb-1">Komunitas Pembaca</h2>
+                <div class="flex items-center justify-between mb-1">
+                    <h2 class="text-base font-bold text-white">Komunitas Pembaca</h2>
+                    <span id="communityPinnedRule" class="text-[11px] text-amber-400 font-medium"></span>
+                </div>
                 <p class="text-xs text-zinc-400 mb-3">Diskusi chapter, teori, atau request komik (+15 EXP).</p>
                 <form onsubmit="submitCommunityPost(event)" class="space-y-2.5">
                     <input type="text" id="postTagInput" placeholder="Judul komik / topik (opsional)"
@@ -148,9 +181,24 @@
                     </div>
 
                     <div class="flex-grow text-center sm:text-left space-y-2 w-full">
-                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
                             <h2 id="profileDisplayName" class="text-lg sm:text-xl font-extrabold text-white">Pembaca</h2>
+                            <!-- Centang Biru Verified Khusus Admin -->
+                            <span id="profileVerifiedBadge" class="hidden inline-flex items-center" title="Verified Admin">
+                                <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M8.603 3.799A4.49 4.49 0 0112 2.25c1.357 0 2.573.6 3.397 1.549a4.49 4.49 0 013.498 1.307 4.491 4.491 0 011.307 3.497A4.49 4.49 0 0121.75 12a4.49 4.49 0 01-1.549 3.397 4.491 4.491 0 01-1.307 3.497 4.491 4.491 0 01-3.497 1.307A4.49 4.49 0 0112 21.75a4.49 4.49 0 01-3.397-1.549 4.49 4.49 0 01-3.498-1.306 4.491 4.491 0 01-1.307-3.498A4.49 4.49 0 012.25 12c0-1.357.6-2.573 1.549-3.397a4.49 4.49 0 011.307-3.497 4.49 4.49 0 013.497-1.307zm7.007 6.387a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clip-rule="evenodd"/>
+                                </svg>
+                            </span>
                             <span id="profileRoleBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-md border">Newbie Reader</span>
+                        </div>
+
+                        <!-- Tombol Masuk Panel Admin dari Profil (Khusus Admin) -->
+                        <div id="profileAdminPanelBox" class="hidden pt-1">
+                            <button type="button" onclick="switchView('admin')"
+                                class="inline-flex items-center gap-2 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+                                <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+                                <span>Buka Panel Kontrol Admin</span>
+                            </button>
                         </div>
 
                         <div class="space-y-1">
@@ -268,6 +316,75 @@
             </div>
         </section>
 
+        <!-- ==================== 7. VIEW PANEL ADMIN (KHUSUS blood.demon.cry@gmail.com) ==================== -->
+        <section id="view-admin" class="hidden max-w-2xl mx-auto space-y-5">
+            <div class="bg-[#14161c] border border-sky-500/40 rounded-2xl p-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M8.603 3.799A4.49 4.49 0 0112 2.25c1.357 0 2.573.6 3.397 1.549a4.49 4.49 0 013.498 1.307 4.491 4.491 0 011.307 3.497A4.49 4.49 0 0121.75 12a4.49 4.49 0 01-1.549 3.397 4.491 4.491 0 01-1.307 3.497 4.491 4.491 0 01-3.497 1.307A4.49 4.49 0 0112 21.75a4.49 4.49 0 01-3.397-1.549 4.49 4.49 0 01-3.498-1.306 4.491 4.491 0 01-1.307-3.498A4.49 4.49 0 012.25 12c0-1.357.6-2.573 1.549-3.397a4.49 4.49 0 011.307-3.497 4.49 4.49 0 013.497-1.307zm7.007 6.387a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clip-rule="evenodd"/></svg>
+                    </div>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-1.5">
+                            <span>Panel Kontrol Admin</span>
+                            <span class="text-[10px] bg-sky-500/20 text-sky-300 border border-sky-500/40 px-2 py-0.5 rounded-full">Verified</span>
+                        </h2>
+                        <p class="text-[11px] text-zinc-400">Kelola pengumuman, rekomendasi, komunitas & konfigurasi JSON</p>
+                    </div>
+                </div>
+                <button type="button" onclick="switchView('home')" class="text-xs text-zinc-400 hover:text-white px-2.5 py-1.5 rounded-lg bg-[#1c1f27]">Tutup</button>
+            </div>
+
+            <!-- 1. Kelola Pengumuman Global -->
+            <form onsubmit="saveAdminSettings(event)" class="bg-[#14161c] border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs sm:text-sm font-bold text-white">1. Banner Pengumuman ke Pembaca</h3>
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-zinc-300 cursor-pointer">
+                        <input type="checkbox" id="adminAnnounceEnabled" class="accent-amber-400 w-4 h-4">
+                        <span>Aktifkan</span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <select id="adminAnnounceType" class="bg-[#1c1f27] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
+                        <option value="info">Info (Kuning)</option>
+                        <option value="update">Update (Hijau)</option>
+                        <option value="warning">Peringatan (Merah)</option>
+                    </select>
+                    <input type="text" id="adminCommunityRuleInput" placeholder="Aturan singkat komunitas..."
+                        class="sm:col-span-2 bg-[#1c1f27] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
+                </div>
+
+                <textarea id="adminAnnounceText" rows="2" placeholder="Tulis pesan pengumuman untuk semua pembaca..."
+                    class="w-full bg-[#1c1f27] border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-400"></textarea>
+
+                <div class="flex justify-end">
+                    <button type="submit" class="bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-extrabold px-4 py-2 rounded-xl transition">
+                        Simpan & Tayangkan
+                    </button>
+                </div>
+            </form>
+
+            <!-- 2. Kelola Rekomendasi Komik Admin -->
+            <div class="bg-[#14161c] border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs sm:text-sm font-bold text-white">2. Komik Rekomendasi Admin (<span id="adminFeaturedCount">0</span>)</h3>
+                    <span class="text-[11px] text-zinc-400">Pin lewat halaman detail komik</span>
+                </div>
+                <div id="adminFeaturedList" class="space-y-2"></div>
+            </div>
+
+            <!-- 3. Export / Lihat JSON Konfigurasi -->
+            <div class="bg-[#14161c] border border-zinc-800 rounded-2xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs sm:text-sm font-bold text-white">3. Struktur Data JSON Konfigurasi</h3>
+                    <button type="button" onclick="copyAdminJson()" class="bg-[#1c1f27] hover:bg-zinc-800 text-amber-400 border border-zinc-700 text-[11px] font-bold px-3 py-1 rounded-lg">
+                        Salin JSON
+                    </button>
+                </div>
+                <pre id="adminJsonPreview" class="bg-[#0d0f13] border border-zinc-800 rounded-xl p-3 text-[11px] text-emerald-400 overflow-x-auto max-h-56"></pre>
+            </div>
+        </section>
+
     </main>
 
     <!-- BOTTOM NAVIGATION BAR -->
@@ -313,8 +430,10 @@
 
     <script>
         // =========================================================================
-        // 1. KONFIGURASI FIREBASE
+        // 1. KONFIGURASI ADMIN & FIREBASE
         // =========================================================================
+        const ADMIN_EMAILS = ['blood.demon.cry@gmail.com'];
+
         const firebaseConfig = {
             apiKey: "AIzaSyC5XidpdMUO1EmusbM8NTyzWhKwejItQZU",
             authDomain: "devil-comic.firebaseapp.com",
@@ -339,8 +458,196 @@
             console.warn("Firebase init warning:", e);
         }
 
+        function isCurrentUserAdmin() {
+            if (!currentUser || !currentUser.email) return false;
+            return ADMIN_EMAILS.includes(currentUser.email.toLowerCase().trim());
+        }
+
+        const VERIFIED_ICON_SVG = `<svg class="w-3.5 h-3.5 text-sky-400 inline-block shrink-0" viewBox="0 0 24 24" fill="currentColor" title="Verified Admin"><path fill-rule="evenodd" d="M8.603 3.799A4.49 4.49 0 0112 2.25c1.357 0 2.573.6 3.397 1.549a4.49 4.49 0 013.498 1.307 4.491 4.491 0 011.307 3.497A4.49 4.49 0 0121.75 12a4.49 4.49 0 01-1.549 3.397 4.491 4.491 0 01-1.307 3.497 4.491 4.491 0 01-3.497 1.307A4.49 4.49 0 0112 21.75a4.49 4.49 0 01-3.397-1.549 4.49 4.49 0 01-3.498-1.306 4.491 4.491 0 01-1.307-3.498A4.49 4.49 0 012.25 12c0-1.357.6-2.573 1.549-3.397a4.49 4.49 0 011.307-3.497 4.49 4.49 0 013.497-1.307zm7.007 6.387a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clip-rule="evenodd"/></svg>`;
+
         // =========================================================================
-        // 2. STATE, PROFIL, FOTO GALERI, LEVEL & ROLE
+        // 2. KONFIGURASI SITUS (PENGUMUMAN & REKOMENDASI ADMIN)
+        // =========================================================================
+        let siteConfig = getStore('dc_site_config', {
+            announcement: {
+                enabled: false,
+                type: 'info',
+                text: ''
+            },
+            communityRule: 'Diskusi sopan & dilarang spam.',
+            featuredComics: []
+        });
+
+        function applySiteConfigUI() {
+            const banner = document.getElementById('globalAnnouncementBanner');
+            const textEl = document.getElementById('announcementText');
+            const iconEl = document.getElementById('announcementIcon');
+            const ann = siteConfig.announcement || {};
+
+            if (ann.enabled && ann.text && ann.text.trim()) {
+                banner.classList.remove('hidden', 'bg-amber-400/15', 'border-amber-400/40', 'text-amber-200', 'bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-200', 'bg-rose-500/15', 'border-rose-500/40', 'text-rose-200');
+                if (ann.type === 'warning') {
+                    banner.classList.add('bg-rose-500/15', 'border-rose-500/40', 'text-rose-200');
+                    iconEl.textContent = '⚠️';
+                } else if (ann.type === 'update') {
+                    banner.classList.add('bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-200');
+                    iconEl.textContent = '✨';
+                } else {
+                    banner.classList.add('bg-amber-400/15', 'border-amber-400/40', 'text-amber-200');
+                    iconEl.textContent = '📢';
+                }
+                textEl.textContent = ann.text;
+            } else {
+                banner.classList.add('hidden');
+            }
+
+            const ruleEl = document.getElementById('communityPinnedRule');
+            if (ruleEl) ruleEl.textContent = siteConfig.communityRule || '';
+
+            const featuredSec = document.getElementById('featuredSection');
+            const featuredRow = document.getElementById('featuredComicsRow');
+            const list = siteConfig.featuredComics || [];
+            if (list.length > 0) {
+                featuredSec.classList.remove('hidden');
+                featuredRow.innerHTML = list.map(fc => `
+                    <div onclick="openComicDetail('${fc.id}')" class="w-28 sm:w-32 shrink-0 cursor-pointer group">
+                        <div class="relative aspect-[3/4] rounded-xl overflow-hidden bg-zinc-900 border border-zinc-800">
+                            <img src="${fc.cover || fallbackCover}" onerror="this.src='${fallbackCover}'" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                            <span class="absolute top-1.5 left-1.5 bg-amber-400 text-zinc-950 text-[9px] font-black px-1.5 py-0.5 rounded">PICK</span>
+                        </div>
+                        <p class="text-[11px] font-bold text-white group-hover:text-amber-400 line-clamp-1 mt-1.5">${fc.title}</p>
+                    </div>
+                `).join('');
+            } else {
+                featuredSec.classList.add('hidden');
+            }
+
+            renderAdminPanelData();
+        }
+
+        function listenSiteConfigRealtime() {
+            applySiteConfigUI();
+            if (!useFirebase || !db) return;
+            db.collection('site_settings').doc('global').onSnapshot((doc) => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    siteConfig = {
+                        announcement: data.announcement || { enabled: false, type: 'info', text: '' },
+                        communityRule: data.communityRule || 'Diskusi sopan & dilarang spam.',
+                        featuredComics: Array.isArray(data.featuredComics) ? data.featuredComics : []
+                    };
+                    setStore('dc_site_config', siteConfig);
+                    applySiteConfigUI();
+                }
+            }, () => {});
+        }
+
+        async function persistSiteConfig() {
+            setStore('dc_site_config', siteConfig);
+            applySiteConfigUI();
+            if (useFirebase && db && isCurrentUserAdmin()) {
+                try {
+                    await db.collection('site_settings').doc('global').set(siteConfig, { merge: true });
+                } catch (err) {
+                    console.warn("Firestore sync warning:", err.message);
+                }
+            }
+        }
+
+        function renderAdminPanelData() {
+            const enabledEl = document.getElementById('adminAnnounceEnabled');
+            if (!enabledEl) return;
+
+            enabledEl.checked = Boolean(siteConfig.announcement?.enabled);
+            document.getElementById('adminAnnounceType').value = siteConfig.announcement?.type || 'info';
+            document.getElementById('adminAnnounceText').value = siteConfig.announcement?.text || '';
+            document.getElementById('adminCommunityRuleInput').value = siteConfig.communityRule || '';
+
+            const list = siteConfig.featuredComics || [];
+            document.getElementById('adminFeaturedCount').textContent = list.length;
+            const listEl = document.getElementById('adminFeaturedList');
+            if (list.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-zinc-500">Belum ada komik yang di-pin. Buka detail komik mana saja lalu klik "★ Pin Rekomendasi".</p>';
+            } else {
+                listEl.innerHTML = list.map(fc => `
+                    <div class="flex items-center justify-between bg-[#1c1f27] p-2.5 rounded-xl border border-zinc-800">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <img src="${fc.cover || fallbackCover}" onerror="this.src='${fallbackCover}'" class="w-8 h-11 object-cover rounded shrink-0">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-white truncate">${fc.title}</p>
+                                <p class="text-[10px] text-zinc-400">${fc.type || 'Komik'}</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="removeFeaturedComic('${fc.id}')" class="text-[11px] text-rose-400 hover:underline font-semibold shrink-0 ml-2">
+                            Hapus
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('adminJsonPreview').textContent = JSON.stringify(siteConfig, null, 2);
+        }
+
+        async function saveAdminSettings(e) {
+            e.preventDefault();
+            clearFocusState();
+            if (!isCurrentUserAdmin()) {
+                showExpToast("Akses ditolak: bukan akun admin!");
+                return;
+            }
+            siteConfig.announcement = {
+                enabled: document.getElementById('adminAnnounceEnabled').checked,
+                type: document.getElementById('adminAnnounceType').value,
+                text: document.getElementById('adminAnnounceText').value.trim()
+            };
+            siteConfig.communityRule = document.getElementById('adminCommunityRuleInput').value.trim();
+            await persistSiteConfig();
+            showExpToast("Pengaturan admin disimpan & aktif!");
+        }
+
+        async function toggleFeaturedComic(comicId) {
+            clearFocusState();
+            if (!isCurrentUserAdmin()) return;
+            const target = (activeComic && activeComic.id === comicId) ? activeComic : currentComics.find(c => c.id === comicId);
+            if (!target) return;
+
+            const exists = (siteConfig.featuredComics || []).some(c => c.id === comicId);
+            if (exists) {
+                siteConfig.featuredComics = siteConfig.featuredComics.filter(c => c.id !== comicId);
+                showExpToast("Dihapus dari Rekomendasi Admin");
+            } else {
+                siteConfig.featuredComics = siteConfig.featuredComics || [];
+                siteConfig.featuredComics.unshift({
+                    id: target.id,
+                    title: target.title,
+                    type: target.type,
+                    cover: target.cover
+                });
+                showExpToast("Ditambahkan ke Rekomendasi Admin!");
+            }
+            await persistSiteConfig();
+            if (!document.getElementById('view-detail').classList.contains('hidden')) {
+                openComicDetail(comicId);
+            }
+        }
+
+        async function removeFeaturedComic(comicId) {
+            clearFocusState();
+            if (!isCurrentUserAdmin()) return;
+            siteConfig.featuredComics = (siteConfig.featuredComics || []).filter(c => c.id !== comicId);
+            await persistSiteConfig();
+            showExpToast("Rekomendasi dihapus");
+        }
+
+        function copyAdminJson() {
+            clearFocusState();
+            const text = JSON.stringify(siteConfig, null, 2);
+            navigator.clipboard?.writeText(text);
+            showExpToast("Konfigurasi JSON disalin!");
+        }
+
+        // =========================================================================
+        // 3. STATE, PROFIL, FOTO GALERI, LEVEL & ROLE
         // =========================================================================
         let activeTypeFilter = 'ALL';
         let activeSearchQuery = '';
@@ -463,6 +770,18 @@
         }
 
         function calculateLevelInfo(exp) {
+            if (isCurrentUserAdmin()) {
+                return {
+                    level: Math.max(99, Math.floor(exp / 100) + 1),
+                    currentLevelExp: exp % 100,
+                    nextLevelExp: 100,
+                    progressPercent: 100,
+                    role: 'Verified Admin',
+                    badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+                    isAdmin: true
+                };
+            }
+
             const level = Math.floor(exp / 100) + 1;
             const currentLevelExp = exp % 100;
             const nextLevelExp = 100;
@@ -488,7 +807,7 @@
                 badgeClass = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
             }
 
-            return { level, currentLevelExp, nextLevelExp, progressPercent, role, badgeClass };
+            return { level, currentLevelExp, nextLevelExp, progressPercent, role, badgeClass, isAdmin: false };
         }
 
         function showExpToast(msg) {
@@ -507,7 +826,7 @@
             saveUserProfileData(profile);
             renderAuthUI();
 
-            if (newInfo.level > oldInfo.level) {
+            if (!newInfo.isAdmin && newInfo.level > oldInfo.level) {
                 showExpToast(`LEVEL UP! Sekarang Lv.${newInfo.level} (${newInfo.role})`);
             } else if (reasonText) {
                 showExpToast(`${reasonText} (+${amount} EXP)`);
@@ -534,9 +853,13 @@
             const profile = getUserProfileData();
             const info = calculateLevelInfo(profile.exp || 0);
             const bookmarks = getBookmarkList();
+            const adminFlag = isCurrentUserAdmin();
 
             const avatarEl = document.getElementById('profileAvatar');
             avatarEl.src = profile.avatar || fallbackCover;
+            avatarEl.className = adminFlag
+                ? 'w-20 h-20 rounded-2xl object-cover border-2 border-sky-400 bg-zinc-900 shadow-lg shadow-sky-500/20'
+                : 'w-20 h-20 rounded-2xl object-cover border-2 border-amber-400 bg-zinc-900';
             avatarEl.onerror = () => {
                 avatarEl.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.nickname || 'User')}&background=fbbf24&color=000`;
             };
@@ -544,11 +867,21 @@
             document.getElementById('profileDisplayName').textContent = profile.nickname;
             document.getElementById('nicknameInput').value = profile.nickname;
 
+            const verifiedBadge = document.getElementById('profileVerifiedBadge');
+            const adminPanelBox = document.getElementById('profileAdminPanelBox');
+            if (adminFlag) {
+                verifiedBadge.classList.remove('hidden');
+                adminPanelBox.classList.remove('hidden');
+            } else {
+                verifiedBadge.classList.add('hidden');
+                adminPanelBox.classList.add('hidden');
+            }
+
             const roleBadge = document.getElementById('profileRoleBadge');
             roleBadge.textContent = info.role;
             roleBadge.className = `text-[11px] font-bold px-2.5 py-0.5 rounded-md border ${info.badgeClass}`;
 
-            document.getElementById('profileLevelText').textContent = `Level ${info.level} • ${info.role}`;
+            document.getElementById('profileLevelText').textContent = adminFlag ? 'Super Admin • Verified' : `Level ${info.level} • ${info.role}`;
             document.getElementById('profileExpText').textContent = `${info.currentLevelExp} / ${info.nextLevelExp} EXP`;
             document.getElementById('profileExpBar').style.width = `${info.progressPercent}%`;
 
@@ -586,13 +919,16 @@
         }
 
         // =========================================================================
-        // 3. LOGIN GOOGLE (FIREBASE)
+        // 4. LOGIN GOOGLE (FIREBASE)
         // =========================================================================
         if (useFirebase && auth) {
             auth.onAuthStateChanged(user => {
                 currentUser = user;
                 renderAuthUI();
                 updateBookmarkBadge();
+                applySiteConfigUI();
+                if (!document.getElementById('view-profile').classList.contains('hidden')) renderProfileView();
+                if (!document.getElementById('view-community').classList.contains('hidden')) renderCommunityFeed();
             });
         }
 
@@ -602,6 +938,9 @@
             const provider = new firebase.auth.GoogleAuthProvider();
             try {
                 await auth.signInWithPopup(provider);
+                if (isCurrentUserAdmin()) {
+                    showExpToast("Selamat datang kembali, Verified Admin!");
+                }
             } catch (err) {
                 alert("Login Google gagal: " + err.message);
             }
@@ -617,15 +956,25 @@
         function renderAuthUI() {
             const area = document.getElementById('authArea');
             const hint = document.getElementById('communityUserHint');
+            const headerAdminBtn = document.getElementById('headerAdminBtn');
             const profile = getUserProfileData();
             const info = calculateLevelInfo(profile.exp || 0);
+            const adminFlag = isCurrentUserAdmin();
+
+            if (adminFlag) {
+                headerAdminBtn.classList.remove('hidden');
+                headerAdminBtn.classList.add('flex');
+            } else {
+                headerAdminBtn.classList.add('hidden');
+                headerAdminBtn.classList.remove('flex');
+            }
 
             if (currentUser) {
                 area.innerHTML = `
-                    <div class="flex items-center gap-2 bg-[#181a20] border border-zinc-800 pl-2 pr-2.5 py-1 rounded-full">
-                        <button type="button" onclick="switchView('profile')" class="flex items-center gap-2 text-left">
+                    <div class="flex items-center gap-2 bg-[#181a20] border ${adminFlag ? 'border-sky-500/50' : 'border-zinc-800'} pl-2 pr-2.5 py-1 rounded-full">
+                        <button type="button" onclick="switchView('profile')" class="flex items-center gap-1.5 text-left">
                             <img src="${profile.avatar}" onerror="this.src='${fallbackCover}'" class="w-6 h-6 rounded-full object-cover">
-                            <span class="text-xs font-bold text-amber-400">Lv.${info.level}</span>
+                            ${adminFlag ? VERIFIED_ICON_SVG : `<span class="text-xs font-bold text-amber-400">Lv.${info.level}</span>`}
                         </button>
                         <button type="button" onclick="logoutGoogle()" class="text-[11px] text-rose-400 font-semibold ml-1">Keluar</button>
                     </div>
@@ -637,15 +986,25 @@
                     </button>
                 `;
             }
-            if (hint) hint.textContent = `Posting sebagai ${profile.nickname} (Lv.${info.level} ${info.role})`;
+
+            if (hint) {
+                hint.innerHTML = adminFlag
+                    ? `Posting sebagai <strong class="text-white">${profile.nickname}</strong> ${VERIFIED_ICON_SVG} <span class="text-sky-400">(Verified Admin)</span>`
+                    : `Posting sebagai ${profile.nickname} (Lv.${info.level} ${info.role})`;
+            }
         }
 
         // =========================================================================
-        // 4. NAVIGASI BOTTOM BAR & KATALOG KOMIK
+        // 5. NAVIGASI BOTTOM BAR & KATALOG KOMIK
         // =========================================================================
         function switchView(viewName) {
             clearFocusState();
-            ['home', 'bookmark', 'community', 'profile', 'detail', 'reader'].forEach(v => {
+            if (viewName === 'admin' && !isCurrentUserAdmin()) {
+                showExpToast("Hanya akun Admin yang dapat mengakses panel ini.");
+                return;
+            }
+
+            ['home', 'bookmark', 'community', 'profile', 'detail', 'reader', 'admin'].forEach(v => {
                 document.getElementById(`view-${v}`).classList.add('hidden');
             });
             document.getElementById(`view-${viewName}`).classList.remove('hidden');
@@ -670,6 +1029,7 @@
             if (viewName === 'bookmark') renderBookmarks();
             if (viewName === 'community') renderCommunityFeed();
             if (viewName === 'profile') renderProfileView();
+            if (viewName === 'admin') renderAdminPanelData();
         }
 
         function filterTypeAndHome(type) {
@@ -825,7 +1185,7 @@
         }
 
         // =========================================================================
-        // 5. DETAIL KOMIK & DAFTAR CHAPTER
+        // 6. DETAIL KOMIK & DAFTAR CHAPTER
         // =========================================================================
         async function openComicDetail(comicId) {
             clearFocusState();
@@ -846,6 +1206,7 @@
                 activeComic = json.data;
                 const saved = isBookmarked(activeComic.id);
                 const likes = getLikesCount(`series_${activeComic.id}`);
+                const isPinned = (siteConfig.featuredComics || []).some(c => c.id === activeComic.id);
                 const genreChips = (activeComic.genres || [])
                     .map(g => `<span class="bg-[#1c1f27] text-amber-300 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-amber-400/20">${g}</span>`)
                     .join('');
@@ -857,6 +1218,8 @@
                             <div class="flex flex-wrap items-center gap-2 text-xs">
                                 <span class="bg-amber-400 text-zinc-950 px-2 py-0.5 rounded font-bold">${getFlagBadge(activeComic.type)} ${activeComic.type}</span>
                                 <span class="bg-zinc-800 px-2.5 py-0.5 rounded text-emerald-400 font-semibold">${activeComic.status}</span>
+                                ${activeComic.rating ? `<span class="bg-zinc-800 px-2 py-0.5 rounded text-amber-300 font-semibold">★ ${activeComic.rating}</span>` : ''}
+                                ${activeComic.releaseYear ? `<span class="bg-zinc-800 px-2 py-0.5 rounded text-zinc-300">${activeComic.releaseYear}</span>` : ''}
                             </div>
                             <h1 class="text-lg sm:text-2xl font-extrabold text-white">${activeComic.title}</h1>
                             <div class="flex flex-wrap gap-1.5 pt-0.5">
@@ -875,6 +1238,11 @@
                                 <button type="button" onclick="toggleSeriesLike()" class="bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-semibold px-3.5 py-2 rounded-xl">
                                     ♥ ${likes}
                                 </button>
+                                ${isCurrentUserAdmin() ? `
+                                    <button type="button" onclick="toggleFeaturedComic('${activeComic.id}')" class="bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+                                        ${isPinned ? '★ Terpasang di Rekomendasi' : '☆ Pin Rekomendasi'}
+                                    </button>
+                                ` : ''}
                             </div>
                         </div>
                     </div>
@@ -899,7 +1267,7 @@
         }
 
         // =========================================================================
-        // 6. READER VERTIKAL + EXP
+        // 7. READER VERTIKAL + EXP
         // =========================================================================
         async function openReader(comicId, chapterId) {
             clearFocusState();
@@ -980,7 +1348,7 @@
         }
 
         // =========================================================================
-        // 7. BOOKMARK, LIKE, KOMENTAR & KOMUNITAS
+        // 8. BOOKMARK, LIKE, KOMENTAR & KOMUNITAS (SINKRON FIRESTORE + MODERASI ADMIN)
         // =========================================================================
         function getBookmarkList() {
             const key = currentUser ? `dc_bm_${currentUser.uid}` : 'dc_bm_guest';
@@ -1067,7 +1435,7 @@
             document.getElementById('chapterLikeText').textContent = `Suka (${count})`;
         }
 
-        function submitComment(e, scope) {
+        async function submitComment(e, scope) {
             e.preventDefault();
             clearFocusState();
             const inputId = scope === 'series' ? 'seriesCommentInput' : 'chapterCommentInput';
@@ -1077,31 +1445,72 @@
 
             const profile = getUserProfileData();
             const info = calculateLevelInfo(profile.exp || 0);
+            const adminFlag = isCurrentUserAdmin();
             profile.commentsCount = (profile.commentsCount || 0) + 1;
             saveUserProfileData(profile);
 
-            const allComments = getStore('dc_comments', {});
-            const key = `${scope}_${targetId}`;
-            allComments[key] = allComments[key] || [];
-            allComments[key].unshift({
+            const commentObj = {
+                id: String(Date.now()),
+                scope,
+                targetId: String(targetId),
                 author: profile.nickname,
+                isAdmin: adminFlag,
                 role: info.role,
                 badgeClass: info.badgeClass,
                 avatar: profile.avatar,
                 text,
+                createdAt: Date.now(),
                 time: new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })
-            });
+            };
+
+            const allComments = getStore('dc_comments', {});
+            const key = `${scope}_${targetId}`;
+            allComments[key] = allComments[key] || [];
+            allComments[key].unshift(commentObj);
             setStore('dc_comments', allComments);
+
+            if (useFirebase && db) {
+                db.collection('comments').doc(commentObj.id).set(commentObj).catch(() => {});
+            }
+
             document.getElementById(inputId).value = '';
             renderComments(scope, targetId);
             grantExp(15, 'Mengirim Komentar');
         }
 
-        function renderComments(scope, targetId) {
+        async function deleteCommentItem(scope, targetId, commentId) {
+            clearFocusState();
+            if (!isCurrentUserAdmin()) return;
+
             const allComments = getStore('dc_comments', {});
-            const list = allComments[`${scope}_${targetId}`] || [];
+            const key = `${scope}_${targetId}`;
+            allComments[key] = (allComments[key] || []).filter(c => String(c.id) !== String(commentId));
+            setStore('dc_comments', allComments);
+
+            if (useFirebase && db) {
+                await db.collection('comments').doc(String(commentId)).delete().catch(() => {});
+            }
+            renderComments(scope, targetId);
+            showExpToast("Komentar dihapus oleh Admin");
+        }
+
+        async function renderComments(scope, targetId) {
             const countEl = document.getElementById(scope === 'series' ? 'detailCommentCount' : 'chapterCommentCount');
             const listEl = document.getElementById(scope === 'series' ? 'seriesCommentsList' : 'chapterCommentsList');
+            const key = `${scope}_${targetId}`;
+            let list = getStore('dc_comments', {})[key] || [];
+
+            if (useFirebase && db) {
+                try {
+                    const snap = await db.collection('comments')
+                        .where('scope', '==', scope)
+                        .where('targetId', '==', String(targetId))
+                        .get();
+                    if (!snap.empty) {
+                        list = snap.docs.map(d => d.data()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    }
+                } catch (_) {}
+            }
 
             countEl.textContent = list.length;
             if (list.length === 0) {
@@ -1109,16 +1518,21 @@
                 return;
             }
 
+            const adminFlag = isCurrentUserAdmin();
             listEl.innerHTML = list.map(c => `
-                <div class="flex gap-2.5 bg-[#1a1d26] p-3 rounded-xl border border-zinc-800/80">
+                <div class="flex gap-2.5 bg-[#1a1d26] p-3 rounded-xl border ${c.isAdmin ? 'border-sky-500/30' : 'border-zinc-800/80'}">
                     <img src="${c.avatar}" onerror="this.src='${fallbackCover}'" class="w-7 h-7 rounded-full object-cover shrink-0">
                     <div class="min-w-0 flex-grow">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-1.5 min-w-0">
                                 <span class="text-xs font-bold text-white truncate">${c.author}</span>
+                                ${c.isAdmin ? VERIFIED_ICON_SVG : ''}
                                 ${c.role ? `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded border shrink-0 ${c.badgeClass || 'bg-zinc-800 text-zinc-300 border-zinc-700'}">${c.role}</span>` : ''}
                             </div>
-                            <span class="text-[10px] text-zinc-500 shrink-0">${c.time}</span>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="text-[10px] text-zinc-500">${c.time}</span>
+                                ${adminFlag && c.id ? `<button type="button" onclick="deleteCommentItem('${scope}', '${targetId}', '${c.id}')" class="text-[10px] text-rose-400 hover:underline font-bold">Hapus</button>` : ''}
+                            </div>
                         </div>
                         <p class="text-xs text-zinc-200 mt-1 break-words">${c.text}</p>
                     </div>
@@ -1126,7 +1540,7 @@
             `).join('');
         }
 
-        function submitCommunityPost(e) {
+        async function submitCommunityPost(e) {
             e.preventDefault();
             clearFocusState();
             const tag = document.getElementById('postTagInput').value.trim();
@@ -1135,71 +1549,115 @@
 
             const profile = getUserProfileData();
             const info = calculateLevelInfo(profile.exp || 0);
+            const adminFlag = isCurrentUserAdmin();
             profile.commentsCount = (profile.commentsCount || 0) + 1;
             saveUserProfileData(profile);
 
-            const posts = getStore('dc_community_posts', []);
-            posts.unshift({
-                id: Date.now(),
+            const postObj = {
+                id: String(Date.now()),
                 author: profile.nickname,
+                isAdmin: adminFlag,
                 role: info.role,
                 badgeClass: info.badgeClass,
                 avatar: profile.avatar,
                 tag,
                 content,
                 likes: 0,
+                createdAt: Date.now(),
                 time: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
-            });
+            };
+
+            const posts = getStore('dc_community_posts', []);
+            posts.unshift(postObj);
             setStore('dc_community_posts', posts);
+
+            if (useFirebase && db) {
+                db.collection('community_posts').doc(postObj.id).set(postObj).catch(() => {});
+            }
+
             document.getElementById('postTagInput').value = '';
             document.getElementById('postContentInput').value = '';
             renderCommunityFeed();
             grantExp(15, 'Posting di Komunitas');
         }
 
-        function likeCommunityPost(postId) {
+        async function deleteCommunityPost(postId) {
+            clearFocusState();
+            if (!isCurrentUserAdmin()) return;
+
+            const posts = getStore('dc_community_posts', []).filter(p => String(p.id) !== String(postId));
+            setStore('dc_community_posts', posts);
+
+            if (useFirebase && db) {
+                await db.collection('community_posts').doc(String(postId)).delete().catch(() => {});
+            }
+            renderCommunityFeed();
+            showExpToast("Postingan komunitas dihapus Admin");
+        }
+
+        async function likeCommunityPost(postId) {
             clearFocusState();
             const posts = getStore('dc_community_posts', []);
-            const target = posts.find(p => p.id === postId);
+            const target = posts.find(p => String(p.id) === String(postId));
             if (target) {
                 target.likes = (target.likes || 0) + 1;
                 setStore('dc_community_posts', posts);
+                if (useFirebase && db) {
+                    db.collection('community_posts').doc(String(postId)).update({ likes: target.likes }).catch(() => {});
+                }
                 renderCommunityFeed();
             }
         }
 
-        function renderCommunityFeed() {
-            const posts = getStore('dc_community_posts', [
+        async function renderCommunityFeed() {
+            let posts = getStore('dc_community_posts', [
                 {
-                    id: 1,
+                    id: 'welcome-admin',
                     author: 'Admin DevilComic',
-                    role: 'Shadow Monarch',
-                    badgeClass: 'bg-rose-500/20 text-rose-400 border-rose-500/40',
-                    avatar: 'https://ui-avatars.com/api/?name=Admin&background=fbbf24&color=000',
+                    isAdmin: true,
+                    role: 'Verified Admin',
+                    badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+                    avatar: 'https://ui-avatars.com/api/?name=Admin&background=0ea5e9&color=fff',
                     tag: 'Info',
                     content: 'Selamat datang di DevilComic! Rajin baca chapter dan berdiskusi untuk menaikkan Level & Role kamu.',
                     likes: 12,
-                    time: 'Hari ini'
+                    createdAt: 1,
+                    time: 'Pinned'
                 }
             ]);
 
+            if (useFirebase && db) {
+                try {
+                    const snap = await db.collection('community_posts').orderBy('createdAt', 'desc').limit(50).get();
+                    if (!snap.empty) {
+                        posts = snap.docs.map(d => d.data());
+                        setStore('dc_community_posts', posts);
+                    }
+                } catch (_) {}
+            }
+
+            const adminFlag = isCurrentUserAdmin();
             document.getElementById('communityFeed').innerHTML = posts.map(p => `
-                <div class="bg-[#14161c] border border-zinc-800 rounded-2xl p-4 space-y-2">
+                <div class="bg-[#14161c] border ${p.isAdmin ? 'border-sky-500/35' : 'border-zinc-800'} rounded-2xl p-4 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <img src="${p.avatar}" onerror="this.src='${fallbackCover}'" class="w-8 h-8 rounded-full object-cover shrink-0">
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5">
                                     <span class="text-xs font-bold text-white truncate">${p.author}</span>
+                                    ${p.isAdmin ? VERIFIED_ICON_SVG : ''}
                                     ${p.role ? `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded border shrink-0 ${p.badgeClass}">${p.role}</span>` : ''}
                                 </div>
                                 <span class="text-[10px] text-zinc-500">${p.time}</span>
                             </div>
                         </div>
-                        ${p.tag ? `<span class="bg-[#1c1f27] text-amber-400 text-[10px] font-bold px-2.5 py-1 rounded-lg border border-zinc-800 shrink-0"># ${p.tag}</span>` : ''}
+                        <div class="flex items-center gap-2 shrink-0">
+                            ${p.tag ? `<span class="bg-[#1c1f27] text-amber-400 text-[10px] font-bold px-2.5 py-1 rounded-lg border border-zinc-800"># ${p.tag}</span>` : ''}
+                            ${adminFlag ? `<button type="button" onclick="deleteCommunityPost('${p.id}')" class="text-[11px] text-rose-400 hover:underline font-bold">Hapus</button>` : ''}
+                        </div>
                     </div>
                     <p class="text-xs sm:text-sm text-zinc-200 leading-relaxed whitespace-pre-line">${p.content}</p>
-                    <button type="button" onclick="likeCommunityPost(${p.id})" class="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1 pt-1 font-semibold">
+                    <button type="button" onclick="likeCommunityPost('${p.id}')" class="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1 pt-1 font-semibold">
                         ♥ Suka (${p.likes || 0})
                     </button>
                 </div>
@@ -1208,6 +1666,7 @@
 
         renderAuthUI();
         updateBookmarkBadge();
+        listenSiteConfigRealtime();
         loadComics();
     </script>
 </body>
