@@ -1,3 +1,6 @@
+// ==========================================
+// DEVILCOMIC — APP RENDERER & INTERACTION
+// ==========================================
 let _autoScrollTimer = null;
 
 function stopAutoScroll() {
@@ -50,9 +53,7 @@ async function loadComicsFromApi(opts) {
   render();
 
   const controller = new AbortController();
-  const timer = setTimeout(function () {
-    controller.abort();
-  }, 12000);
+  const timer = setTimeout(function () { controller.abort(); }, 12000);
 
   try {
     const params = new URLSearchParams({
@@ -156,9 +157,7 @@ async function openSeries(id) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
   const controller = new AbortController();
-  const timer = setTimeout(function () {
-    controller.abort();
-  }, 12000);
+  const timer = setTimeout(function () { controller.abort(); }, 12000);
 
   try {
     const res = await fetch('/api/comic?action=detail&id=' + encodeURIComponent(id), {
@@ -228,9 +227,7 @@ async function openChapterReader(chapterId, chapterTitle) {
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(function () {
-    controller.abort();
-  }, 12000);
+  const timer = setTimeout(function () { controller.abort(); }, 12000);
 
   try {
     const res = await fetch('/api/comic?action=chapter&id=' + encodeURIComponent(chapterId), {
@@ -257,9 +254,7 @@ function stepChapter(direction) {
     showToast('Chapter lain tidak tersedia');
     return;
   }
-  const idx = chs.findIndex(function (c) {
-    return String(c.id) === String(state.currentChapterId);
-  });
+  const idx = chs.findIndex(function (c) { return String(c.id) === String(state.currentChapterId); });
   if (idx === -1) return;
   const targetIdx = direction === 'prev' ? idx + 1 : idx - 1;
   if (targetIdx < 0 || targetIdx >= chs.length) {
@@ -274,14 +269,8 @@ function stepReaderPage(delta) {
   const total = state.readerPages.length;
   if (!total) return;
   const next = state.readerPageIdx + delta;
-  if (next < 0) {
-    stepChapter('prev');
-    return;
-  }
-  if (next >= total) {
-    stepChapter('next');
-    return;
-  }
+  if (next < 0) { stepChapter('prev'); return; }
+  if (next >= total) { stepChapter('next'); return; }
   state.readerPageIdx = next;
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -348,10 +337,7 @@ function renderMaintenanceScreen() {
 }
 
 function toggleMaintenanceMode() {
-  if (!isAdmin()) {
-    showToast('Khusus admin');
-    return;
-  }
+  if (!isAdmin()) { showToast('Khusus admin'); return; }
   state.maintenanceMode = !state.maintenanceMode;
   localStorage.setItem('dc_maintenance_mode', state.maintenanceMode ? '1' : '0');
   showToast(state.maintenanceMode ? 'Maintenance Mode aktif' : 'Maintenance Mode nonaktif');
@@ -361,24 +347,18 @@ function toggleMaintenanceMode() {
 function render() {
   const root = document.getElementById('mainContent');
   if (!root) return;
-
   try {
     if (state.maintenanceMode && !isAdmin()) {
       root.innerHTML = renderMaintenanceScreen();
       return;
     }
-
     if (state.activeTab === 'home') root.innerHTML = renderHome();
     else if (state.activeTab === 'komik') root.innerHTML = renderKomikList();
     else if (state.activeTab === 'pustaka') root.innerHTML = renderPustaka();
     else if (state.activeTab === 'komunitas') {
-      if (state.activeChannel === 'pengumuman' || state.activeChannel === 'info-komik') {
-        root.innerHTML = renderPengumumanChannel();
-      } else if (state.activeChannel === 'umum') {
-        root.innerHTML = renderUmumChatChannel();
-      } else {
-        root.innerHTML = renderKomunitasHub();
-      }
+      if (state.activeChannel === 'pengumuman' || state.activeChannel === 'info-komik') root.innerHTML = renderPengumumanChannel();
+      else if (state.activeChannel === 'umum') root.innerHTML = renderUmumChatChannel();
+      else root.innerHTML = renderKomunitasHub();
     } else if (state.activeTab === 'profil') root.innerHTML = renderProfil();
     else if (state.activeTab === 'pengaturan') root.innerHTML = renderPengaturan();
     else if (state.activeTab === 'leaderboard') root.innerHTML = renderLeaderboard();
@@ -476,7 +456,7 @@ function renderSkeletonReader() {
   );
 }
 
-// === 1. BERANDA ===
+// === BERANDA ===
 function renderHome() {
   const cats = [
     { key: 'ALL', label: '🔥 Terbaru' },
@@ -533,13 +513,9 @@ function renderHome() {
       .map(function (c) {
         const active = state.selectedCategory === c.key;
         return (
-          '<button onclick="loadComicsFromApi({ type: \'' +
-          c.key +
-          '\', q: \'\', page: 1 })" class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ' +
+          '<button onclick="loadComicsFromApi({ type: \'' + c.key + '\', q: \'\', page: 1 })" class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ' +
           (active ? 'bg-rose-600 text-white' : 'bg-[#16161f] text-neutral-300 border border-white/10') +
-          '">' +
-          c.label +
-          '</button>'
+          '">' + c.label + '</button>'
         );
       })
       .join('') +
@@ -564,10 +540,7 @@ function handleBannerUpload(event) {
 }
 
 function setHomeBannerPrompt() {
-  if (!isAdmin()) {
-    showToast('Khusus admin');
-    return;
-  }
+  if (!isAdmin()) { showToast('Khusus admin'); return; }
   const url = prompt('Masukkan URL gambar banner (atau kosongkan untuk hapus):', state.bannerUrl || '');
   if (url === null) return;
   state.bannerUrl = url.trim();
@@ -582,10 +555,7 @@ function setHomeBannerPrompt() {
 }
 
 function renderComicGridBody() {
-  if (state.loadingList) {
-    return renderSkeletonGrid();
-  }
-
+  if (state.loadingList) return renderSkeletonGrid();
   if (state.listError) {
     return (
       '<div class="py-12 text-center space-y-3 bg-[#14141c] border border-rose-500/30 rounded-2xl p-4">' +
@@ -594,12 +564,8 @@ function renderComicGridBody() {
       '</div>'
     );
   }
-
   const filtered = getFilteredComics();
-
-  if (!filtered.length) {
-    return '<div class="py-14 text-center text-xs text-neutral-500">Tidak ada komik ditemukan.</div>';
-  }
+  if (!filtered.length) return '<div class="py-14 text-center text-xs text-neutral-500">Tidak ada komik ditemukan.</div>';
 
   return (
     '<div class="grid grid-cols-2 gap-3.5">' +
@@ -617,9 +583,7 @@ function renderComicGridBody() {
           '<div class="flex items-center justify-between bg-[#1c1c26] px-2.5 py-1.5 rounded-lg text-[11px]">' +
           '<span class="font-bold text-rose-400">' + (c.latestChapterLabel || 'Baca') + '</span>' +
           '<span class="text-neutral-500 text-[10px]">' + (c.timeAgo || '') + '</span>' +
-          '</div>' +
-          '</div>' +
-          '</div>'
+          '</div></div></div>'
         );
       })
       .join('') +
@@ -632,7 +596,7 @@ function renderComicGridBody() {
   );
 }
 
-// === 2. DETAIL SERI + BREADCRUMB + RATING BINTANG + RANK BULANAN + KOMENTAR ===
+// === DETAIL SERI ===
 function rateSeries(seriesId, stars) {
   state.userRatings[seriesId] = stars;
   saveUserRatings();
@@ -641,9 +605,7 @@ function rateSeries(seriesId, stars) {
 }
 
 function getSeriesReactions(seriesId) {
-  if (!state.seriesReactionsMap[seriesId]) {
-    state.seriesReactionsMap[seriesId] = {};
-  }
+  if (!state.seriesReactionsMap[seriesId]) state.seriesReactionsMap[seriesId] = {};
   return state.seriesReactionsMap[seriesId];
 }
 
@@ -656,9 +618,7 @@ function toggleSeriesReaction(seriesId, key) {
 }
 
 function getSeriesComments(seriesId) {
-  if (!Array.isArray(state.commentsMap[seriesId])) {
-    state.commentsMap[seriesId] = [];
-  }
+  if (!Array.isArray(state.commentsMap[seriesId])) state.commentsMap[seriesId] = [];
   return state.commentsMap[seriesId];
 }
 
@@ -667,7 +627,6 @@ function addSeriesComment(event, seriesId) {
   const input = document.getElementById('seriesCommentInput');
   const text = input ? input.value.trim() : '';
   if (!text) return;
-
   const list = getSeriesComments(seriesId);
   list.unshift({
     id: 'cmt_' + Date.now(),
@@ -688,13 +647,9 @@ function addCommentReply(seriesId, commentId) {
   const input = document.getElementById('replyInput_' + commentId);
   const text = input ? input.value.trim() : '';
   if (!text) return;
-
   const list = getSeriesComments(seriesId);
-  const target = list.find(function (c) {
-    return c.id === commentId;
-  });
+  const target = list.find(function (c) { return c.id === commentId; });
   if (!target) return;
-
   target.replies.push({
     id: 'rpl_' + Date.now(),
     author: state.user.name,
@@ -710,22 +665,16 @@ function addCommentReply(seriesId, commentId) {
 function shareSeries(target, title) {
   const shareUrl = window.location.href;
   const shareText = 'Baca ' + (title || 'komik') + ' di DEVILCOMIC: ' + shareUrl;
-  if (target === 'wa') {
-    window.open('https://wa.me/?text=' + encodeURIComponent(shareText), '_blank');
-  } else if (target === 'x') {
-    window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText), '_blank');
-  } else if (navigator.clipboard) {
-    navigator.clipboard.writeText(shareUrl).catch(function () {});
-    showToast('Link seri disalin!');
-  } else {
+  if (target === 'wa') window.open('https://wa.me/?text=' + encodeURIComponent(shareText), '_blank');
+  else if (target === 'x') window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText), '_blank');
+  else {
+    if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).catch(function () {});
     showToast('Link seri disalin!');
   }
 }
 
 function renderSeriesDetail() {
-  if (state.loadingSeries || !state.currentSeries) {
-    return renderSkeletonDetail();
-  }
+  if (state.loadingSeries || !state.currentSeries) return renderSkeletonDetail();
 
   const c = state.currentSeries;
   const isBookmarked = state.bookmarks.some(function (b) { return b.id === c.id; });
@@ -747,21 +696,17 @@ function renderSeriesDetail() {
     '<button onclick="shareSeries(\'wa\', \'' + String(c.title || '').replace(/'/g, '') + '\')" class="px-2 h-9 rounded-xl bg-[#16161f] border border-white/10 text-[10px] font-bold text-emerald-400">WA</button>' +
     '<button onclick="shareSeries(\'x\', \'' + String(c.title || '').replace(/'/g, '') + '\')" class="px-2 h-9 rounded-xl bg-[#16161f] border border-white/10 text-[10px] font-bold text-sky-400">X</button>' +
     '<button onclick="shareSeries(\'copy\', \'' + String(c.title || '').replace(/'/g, '') + '\')" class="w-9 h-9 rounded-xl bg-[#16161f] border border-white/10 flex items-center justify-center text-neutral-300">↗</button>' +
-    '</div>' +
-    '</div>' +
+    '</div></div>' +
     '<div class="flex flex-col items-center text-center space-y-2.5 pt-1">' +
     (c.cover ? '<img src="' + c.cover + '" class="w-40 aspect-[3/4] rounded-2xl object-cover shadow-2xl border border-white/10" />' : '') +
     '<h1 class="text-lg font-extrabold text-white px-2 leading-snug">' + c.title + '</h1>' +
     '<p class="text-xs font-bold text-rose-400">' + (c.type || '') + (c.status ? ' • ' + c.status : '') + (c.releaseYear ? ' • ' + c.releaseYear : '') + '</p>' +
     '<div class="flex items-center gap-1 bg-[#14141c] border border-white/[0.07] px-3 py-1.5 rounded-xl">' +
-    [1, 2, 3, 4, 5]
-      .map(function (s) {
-        return '<button onclick="rateSeries(\'' + c.id + '\', ' + s + ')" class="text-base ' + (s <= myStars ? 'text-amber-400' : 'text-neutral-600') + '">★</button>';
-      })
-      .join('') +
+    [1, 2, 3, 4, 5].map(function (s) {
+      return '<button onclick="rateSeries(\'' + c.id + '\', ' + s + ')" class="text-base ' + (s <= myStars ? 'text-amber-400' : 'text-neutral-600') + '">★</button>';
+    }).join('') +
     '<span class="text-[11px] text-neutral-400 ml-1">' + (myStars ? myStars + '/5' : 'Beri Rating') + '</span>' +
-    '</div>' +
-    '</div>' +
+    '</div></div>' +
     '<div class="grid grid-cols-4 gap-2">' +
     '<div class="bg-[#14141c] border border-white/[0.07] rounded-xl py-2.5 text-center"><div class="text-sm font-extrabold text-rose-400">' + (c.rating != null ? c.rating : '-') + '</div><div class="text-[10px] text-neutral-400">Rating</div></div>' +
     '<div class="bg-[#14141c] border border-white/[0.07] rounded-xl py-2.5 text-center"><div class="text-sm font-extrabold text-rose-400">' + (c.bookmarks != null ? c.bookmarks : '-') + '</div><div class="text-[10px] text-neutral-400">Favorit</div></div>' +
@@ -770,15 +715,10 @@ function renderSeriesDetail() {
     '</div>' +
     '<p class="text-xs text-neutral-300 leading-relaxed bg-[#14141c] p-3 rounded-2xl border border-white/[0.06]">' + (c.synopsis || '') + '</p>' +
     '<div class="flex flex-wrap gap-1.5">' +
-    reactionPresets
-      .map(function (rp) {
-        const cnt = reacts[rp.key] || 0;
-        return (
-          '<button onclick="toggleSeriesReaction(\'' + c.id + '\', \'' + rp.key + '\')" class="px-2.5 py-1.5 rounded-xl bg-[#16161f] border border-white/10 text-[11px] font-bold text-neutral-200 flex items-center gap-1">' +
-          '<span>' + rp.label + '</span><span class="text-rose-400">' + cnt + '</span></button>'
-        );
-      })
-      .join('') +
+    reactionPresets.map(function (rp) {
+      const cnt = reacts[rp.key] || 0;
+      return '<button onclick="toggleSeriesReaction(\'' + c.id + '\', \'' + rp.key + '\')" class="px-2.5 py-1.5 rounded-xl bg-[#16161f] border border-white/10 text-[11px] font-bold text-neutral-200 flex items-center gap-1"><span>' + rp.label + '</span><span class="text-rose-400">' + cnt + '</span></button>';
+    }).join('') +
     '</div>' +
     '<div class="grid grid-cols-2 gap-2.5">' +
     '<button onclick="openChapterReader(\'' + playChapId + '\', \'' + ((histEntry && histEntry.lastChapter) || (firstChap ? String(firstChap.title || '').replace(/'/g, '') : 'Chapter 1')) + '\')" class="py-3 rounded-xl bg-rose-600 text-white font-extrabold text-xs truncate px-2">' + playChapLabel + '</button>' +
@@ -786,32 +726,16 @@ function renderSeriesDetail() {
     '</div>' +
     '<div class="space-y-2 pt-2">' +
     '<h3 class="text-xs font-bold text-neutral-400 uppercase tracking-wider">Daftar Chapter (' + (c.chapters ? c.chapters.length : 0) + ')</h3>' +
-    (c.chapters || [])
-      .map(function (ch) {
-        const isRead = state.readChapters.includes(String(ch.id));
-        return (
-          '<div onclick="openChapterReader(\'' + ch.id + '\', \'' + String(ch.title || '').replace(/'/g, '') + '\')" class="flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3 rounded-xl cursor-pointer hover:bg-[#1c1c26] ' + (isRead ? 'opacity-55' : '') + '">' +
-          '<div><span class="text-xs font-bold ' + (isRead ? 'text-neutral-400' : 'text-white') + '">' + ch.title + (isRead ? ' ✓' : '') + '</span><p class="text-[11px] text-neutral-500 mt-0.5">' + (ch.date || '') + '</p></div>' +
-          '<span class="text-xs font-bold text-rose-400">' + (isRead ? 'Dibaca' : 'Baca →') + '</span>' +
-          '</div>'
-        );
-      })
-      .join('') +
+    (c.chapters || []).map(function (ch) {
+      const isRead = state.readChapters.includes(String(ch.id));
+      return '<div onclick="openChapterReader(\'' + ch.id + '\', \'' + String(ch.title || '').replace(/'/g, '') + '\')" class="flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3 rounded-xl cursor-pointer hover:bg-[#1c1c26] ' + (isRead ? 'opacity-55' : '') + '"><div><span class="text-xs font-bold ' + (isRead ? 'text-neutral-400' : 'text-white') + '">' + ch.title + (isRead ? ' ✓' : '') + '</span><p class="text-[11px] text-neutral-500 mt-0.5">' + (ch.date || '') + '</p></div><span class="text-xs font-bold text-rose-400">' + (isRead ? 'Dibaca' : 'Baca →') + '</span></div>';
+    }).join('') +
     '</div>' +
     (topMonthly.length
       ? '<div class="space-y-2 pt-2 border-t border-white/10"><h3 class="text-xs font-extrabold text-white uppercase tracking-wider">🔥 Rank Populer Bulan Ini</h3>' +
-        topMonthly
-          .map(function (m, idx) {
-            return (
-              '<div onclick="openSeries(\'' + m.id + '\')" class="flex items-center gap-3 bg-[#14141c] border border-white/[0.07] p-2.5 rounded-xl cursor-pointer">' +
-              '<span class="text-xs font-extrabold text-rose-400 w-5">#' + (idx + 1) + '</span>' +
-              '<img src="' + m.cover + '" class="w-9 h-12 rounded-lg object-cover" />' +
-              '<div class="min-w-0 flex-1"><p class="text-xs font-bold text-white truncate">' + m.title + '</p><p class="text-[10px] text-neutral-400">' + (m.latestChapterLabel || m.type || '') + '</p></div>' +
-              '</div>'
-            );
-          })
-          .join('') +
-        '</div>'
+        topMonthly.map(function (m, idx) {
+          return '<div onclick="openSeries(\'' + m.id + '\')" class="flex items-center gap-3 bg-[#14141c] border border-white/[0.07] p-2.5 rounded-xl cursor-pointer"><span class="text-xs font-extrabold text-rose-400 w-5">#' + (idx + 1) + '</span><img src="' + m.cover + '" class="w-9 h-12 rounded-lg object-cover" /><div class="min-w-0 flex-1"><p class="text-xs font-bold text-white truncate">' + m.title + '</p><p class="text-[10px] text-neutral-400">' + (m.latestChapterLabel || m.type || '') + '</p></div></div>';
+        }).join('') + '</div>'
       : '') +
     '<div class="space-y-3 pt-3 border-t border-white/10">' +
     '<h3 class="text-xs font-extrabold text-white uppercase tracking-wider">Komentar (' + comments.length + ')</h3>' +
@@ -821,24 +745,14 @@ function renderSeriesDetail() {
     '</form>' +
     (comments.length === 0
       ? '<p class="text-xs text-neutral-500 py-4 text-center">Belum ada komentar (0).</p>'
-      : comments
-          .map(function (cmt) {
-            return (
-              '<div class="bg-[#14141c] border border-white/[0.07] rounded-2xl p-3 space-y-2">' +
-              '<div class="flex items-center gap-2"><img src="' + cmt.avatar + '" class="w-6 h-6 rounded-full" /><span class="text-xs font-bold text-white">' + cmt.author + '</span><span class="text-[10px] text-rose-400">' + cmt.badge + '</span><span class="text-[10px] text-neutral-500">' + cmt.time + '</span></div>' +
-              '<p class="text-xs text-neutral-200">' + cmt.text + '</p>' +
-              (cmt.replies || [])
-                .map(function (rp) {
-                  return '<div class="ml-4 pl-2.5 border-l border-rose-500/40 space-y-0.5"><div class="flex items-center gap-1.5"><span class="text-[11px] font-bold text-rose-300">' + rp.author + '</span><span class="text-[10px] text-neutral-500">' + rp.time + '</span></div><p class="text-xs text-neutral-300">' + rp.text + '</p></div>';
-                })
-                .join('') +
-              '<div class="flex gap-1.5 pt-1"><input id="replyInput_' + cmt.id + '" type="text" placeholder="Balas..." class="flex-1 bg-[#1c1c26] border border-white/10 rounded-lg px-2.5 py-1 text-[11px] text-white" /><button type="button" onclick="addCommentReply(\'' + c.id + '\', \'' + cmt.id + '\')" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-white">Balas</button></div>' +
-              '</div>'
-            );
-          })
-          .join('')) +
-    '</div>' +
-    '</div>'
+      : comments.map(function (cmt) {
+          return '<div class="bg-[#14141c] border border-white/[0.07] rounded-2xl p-3 space-y-2"><div class="flex items-center gap-2"><img src="' + cmt.avatar + '" class="w-6 h-6 rounded-full" /><span class="text-xs font-bold text-white">' + cmt.author + '</span><span class="text-[10px] text-rose-400">' + cmt.badge + '</span><span class="text-[10px] text-neutral-500">' + cmt.time + '</span></div><p class="text-xs text-neutral-200">' + cmt.text + '</p>' +
+            (cmt.replies || []).map(function (rp) {
+              return '<div class="ml-4 pl-2.5 border-l border-rose-500/40 space-y-0.5"><div class="flex items-center gap-1.5"><span class="text-[11px] font-bold text-rose-300">' + rp.author + '</span><span class="text-[10px] text-neutral-500">' + rp.time + '</span></div><p class="text-xs text-neutral-300">' + rp.text + '</p></div>';
+            }).join('') +
+            '<div class="flex gap-1.5 pt-1"><input id="replyInput_' + cmt.id + '" type="text" placeholder="Balas..." class="flex-1 bg-[#1c1c26] border border-white/10 rounded-lg px-2.5 py-1 text-[11px] text-white" /><button type="button" onclick="addCommentReply(\'' + c.id + '\', \'' + cmt.id + '\')" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-white">Balas</button></div></div>';
+        }).join('')) +
+    '</div></div>'
   );
 }
 
@@ -857,12 +771,9 @@ function toggleCurrentBookmark() {
   render();
 }
 
-// === 3. CHAPTER READER PRO ===
+// === CHAPTER READER ===
 function renderChapterReader() {
-  if (state.loadingReader) {
-    return renderSkeletonReader();
-  }
-
+  if (state.loadingReader) return renderSkeletonReader();
   const totalPages = state.readerPages.length;
   const widthClass = state.readerFitWidth ? 'w-full h-auto block cursor-zoom-in' : 'max-w-full h-auto block mx-auto cursor-zoom-in';
   const gapClass = state.readerGap ? 'space-y-2 py-2' : 'space-y-0';
@@ -872,12 +783,9 @@ function renderChapterReader() {
 
   const pageJumpSelect = totalPages
     ? '<select onchange="jumpToReaderPage(this.value)" class="bg-[#16161f] border border-white/10 rounded-lg px-1.5 py-1 text-[10px] font-bold text-neutral-200">' +
-      state.readerPages
-        .map(function (_, i) {
-          return '<option value="' + i + '"' + (i === state.readerPageIdx ? ' selected' : '') + '>Hal ' + (i + 1) + '/' + totalPages + '</option>';
-        })
-        .join('') +
-      '</select>'
+      state.readerPages.map(function (_, i) {
+        return '<option value="' + i + '"' + (i === state.readerPageIdx ? ' selected' : '') + '>Hal ' + (i + 1) + '/' + totalPages + '</option>';
+      }).join('') + '</select>'
     : '';
 
   let imagesHtml = '<p class="py-16 text-xs text-neutral-500">Halaman chapter tidak tersedia.</p>';
@@ -892,11 +800,9 @@ function renderChapterReader() {
         '<button onclick="stepReaderPage(1)" class="py-2 rounded-xl bg-rose-600 text-xs font-bold text-white">Hal Berikutnya ›</button>' +
         '</div></div>';
     } else {
-      imagesHtml = state.readerPages
-        .map(function (src, i) {
-          return '<img id="readerImg_' + i + '" src="' + src + '" onclick="state.lightboxSrc=\'' + String(src || '').replace(/'/g, '') + '\'; render()" class="' + widthClass + '" loading="lazy" />';
-        })
-        .join('');
+      imagesHtml = state.readerPages.map(function (src, i) {
+        return '<img id="readerImg_' + i + '" src="' + src + '" onclick="state.lightboxSrc=\'' + String(src || '').replace(/'/g, '') + '\'; render()" class="' + widthClass + '" loading="lazy" />';
+      }).join('');
     }
   }
 
@@ -915,23 +821,18 @@ function renderChapterReader() {
     '<button onclick="cycleAutoScroll()" class="px-2 py-1 rounded-lg text-[10px] font-bold ' + (state.autoScrollSpeed ? 'bg-rose-600 text-white' : 'bg-[#16161f] text-neutral-300') + '">Scroll ' + (state.autoScrollSpeed || 'Off') + '</button>' +
     '<button onclick="state.readerGap=!state.readerGap; render()" class="px-2 py-1 rounded-lg bg-[#16161f] text-[10px] font-bold text-neutral-300">Spasi</button>' +
     '<button onclick="state.readerFitWidth=!state.readerFitWidth; render()" class="px-2 py-1 rounded-lg bg-[#16161f] text-[10px] font-bold text-neutral-200">' + (state.readerFitWidth ? 'Full' : 'Fit') + '</button>' +
-    '</div>' +
-    '</div>' +
-    '<div class="flex flex-col items-center bg-black ' + gapClass + '">' +
-    imagesHtml +
-    '</div>' +
+    '</div></div>' +
+    '<div class="flex flex-col items-center bg-black ' + gapClass + '">' + imagesHtml + '</div>' +
     '<div class="px-4 grid grid-cols-2 gap-2.5 pt-1">' +
     '<button onclick="stepChapter(\'prev\')" class="py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold text-white">← Chapter Sebelumnya</button>' +
     '<button onclick="stepChapter(\'next\')" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Chapter Berikutnya →</button>' +
-    '</div>' +
-    '</div>'
+    '</div></div>'
   );
 }
 
-// === 4. JELAJAH KOMIK + GENRE + STATUS + SORTIR + A–Z ===
+// === JELAJAH KOMIK ===
 function renderKomikList() {
   const letters = ['ALL', '#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
-
   return (
     '<div class="p-4 space-y-3">' +
     '<div class="flex items-center justify-between"><h1 class="text-xl font-extrabold">Jelajah Komik</h1><button onclick="openRandomComic()" class="px-3 py-1.5 rounded-xl bg-rose-600/20 border border-rose-500/30 text-xs font-extrabold text-rose-300">🎲 Acak</button></div>' +
@@ -940,16 +841,10 @@ function renderKomikList() {
     '<button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Cari</button>' +
     '</form>' +
     '<div class="flex gap-1.5 overflow-x-auto no-scrollbar">' +
-    genrePresets
-      .map(function (g) {
-        const active = state.selectedGenre === g;
-        return (
-          '<button onclick="state.selectedGenre=\'' + g + '\'; render()" class="px-3 py-1.5 rounded-xl text-[11px] font-bold flex-shrink-0 ' +
-          (active ? 'bg-rose-600 text-white' : 'bg-[#16161f] text-neutral-300 border border-white/10') +
-          '">' + (g === 'ALL' ? 'Semua Genre' : g) + '</button>'
-        );
-      })
-      .join('') +
+    genrePresets.map(function (g) {
+      const active = state.selectedGenre === g;
+      return '<button onclick="state.selectedGenre=\'' + g + '\'; render()" class="px-3 py-1.5 rounded-xl text-[11px] font-bold flex-shrink-0 ' + (active ? 'bg-rose-600 text-white' : 'bg-[#16161f] text-neutral-300 border border-white/10') + '">' + (g === 'ALL' ? 'Semua Genre' : g) + '</button>';
+    }).join('') +
     '</div>' +
     '<div class="flex items-center gap-2">' +
     '<select onchange="state.selectedStatus=this.value; render()" class="bg-[#16161f] border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-neutral-200">' +
@@ -961,45 +856,35 @@ function renderKomikList() {
     '<option value="default"' + (state.sortBy === 'default' ? ' selected' : '') + '>Urutan: Default</option>' +
     '<option value="az"' + (state.sortBy === 'az' ? ' selected' : '') + '>A – Z</option>' +
     '<option value="rank"' + (state.sortBy === 'rank' ? ' selected' : '') + '>Rank Terbaik</option>' +
-    '</select>' +
-    '</div>' +
+    '</select></div>' +
     '<div class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">' +
-    letters
-      .map(function (ltr) {
-        const active = state.selectedLetter === ltr;
-        return (
-          '<button onclick="state.selectedLetter=\'' + ltr + '\'; render()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold flex-shrink-0 ' +
-          (active ? 'bg-rose-600 text-white' : 'bg-[#14141c] text-neutral-400 border border-white/[0.06]') +
-          '">' + (ltr === 'ALL' ? 'A-Z' : ltr) + '</button>'
-        );
-      })
-      .join('') +
+    letters.map(function (ltr) {
+      const active = state.selectedLetter === ltr;
+      return '<button onclick="state.selectedLetter=\'' + ltr + '\'; render()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold flex-shrink-0 ' + (active ? 'bg-rose-600 text-white' : 'bg-[#14141c] text-neutral-400 border border-white/[0.06]') + '">' + (ltr === 'ALL' ? 'A-Z' : ltr) + '</button>';
+    }).join('') +
     '</div>' +
     renderComicGridBody() +
     '</div>'
   );
 }
 
-// === 5. PUSTAKA (BOOKMARK + RIWAYAT LANJUT LANGSUNG) ===
+// === PUSTAKA ===
 function renderPustaka() {
   const historyHtml = state.history.length
     ? '<div class="space-y-2">' +
-      state.history
-        .map(function (h) {
-          return (
-            '<div class="flex items-center justify-between gap-2 bg-[#14141c] border border-white/[0.07] p-2.5 rounded-2xl">' +
-            '<div onclick="openSeries(\'' + h.id + '\')" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">' +
-            '<img src="' + h.cover + '" class="w-11 h-14 rounded-xl object-cover bg-[#1c1c26]" />' +
-            '<div class="min-w-0 flex-1"><h4 class="text-xs font-bold text-white truncate">' + h.title + '</h4><p class="text-[11px] text-rose-400 truncate">' + (h.lastChapter || 'Terakhir dibaca') + '</p></div>' +
-            '</div>' +
-            (h.lastChapterId
-              ? '<button onclick="openChapterReader(\'' + h.lastChapterId + '\', \'' + String(h.lastChapter || 'Lanjut').replace(/'/g, '') + '\')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-[11px] font-extrabold flex-shrink-0">Lanjut ▶</button>'
-              : '') +
-            '</div>'
-          );
-        })
-        .join('') +
-      '</div>'
+      state.history.map(function (h) {
+        return (
+          '<div class="flex items-center justify-between gap-2 bg-[#14141c] border border-white/[0.07] p-2.5 rounded-2xl">' +
+          '<div onclick="openSeries(\'' + h.id + '\')" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">' +
+          '<img src="' + h.cover + '" class="w-11 h-14 rounded-xl object-cover bg-[#1c1c26]" />' +
+          '<div class="min-w-0 flex-1"><h4 class="text-xs font-bold text-white truncate">' + h.title + '</h4><p class="text-[11px] text-rose-400 truncate">' + (h.lastChapter || 'Terakhir dibaca') + '</p></div>' +
+          '</div>' +
+          (h.lastChapterId
+            ? '<button onclick="openChapterReader(\'' + h.lastChapterId + '\', \'' + String(h.lastChapter || 'Lanjut').replace(/'/g, '') + '\')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-[11px] font-extrabold flex-shrink-0">Lanjut ▶</button>'
+            : '') +
+          '</div>'
+        );
+      }).join('') + '</div>'
     : '<p class="text-xs text-neutral-500 py-4 text-center">Belum ada riwayat baca.</p>';
 
   return (
@@ -1012,25 +897,16 @@ function renderPustaka() {
     (state.bookmarks.length === 0
       ? '<div class="py-10 text-center space-y-3"><div class="text-4xl">📚</div><h3 class="text-base font-bold">Belum ada bookmark</h3><p class="text-xs text-neutral-400 max-w-[240px] mx-auto">Simpan komik favoritmu agar mudah dibaca kapan saja.</p><button onclick="switchTab(\'komik\')" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Jelajah Komik</button></div>'
       : '<div class="grid grid-cols-2 gap-3">' +
-        state.bookmarks
-          .map(function (c) {
-            return (
-              '<div onclick="openSeries(\'' + c.id + '\')" class="bg-[#14141c] rounded-2xl overflow-hidden border border-white/10 cursor-pointer">' +
-              '<img src="' + c.cover + '" class="w-full aspect-[3/4] object-cover" />' +
-              '<div class="p-2.5"><h4 class="text-xs font-bold truncate">' + c.title + '</h4><p class="text-[11px] text-rose-400 mt-0.5">' + (c.type || 'Komik') + '</p></div>' +
-              '</div>'
-            );
-          })
-          .join('') +
-        '</div>') +
+        state.bookmarks.map(function (c) {
+          return '<div onclick="openSeries(\'' + c.id + '\')" class="bg-[#14141c] rounded-2xl overflow-hidden border border-white/10 cursor-pointer"><img src="' + c.cover + '" class="w-full aspect-[3/4] object-cover" /><div class="p-2.5"><h4 class="text-xs font-bold truncate">' + c.title + '</h4><p class="text-[11px] text-rose-400 mt-0.5">' + (c.type || 'Komik') + '</p></div></div>';
+        }).join('') + '</div>') +
     '<div class="space-y-2 pt-2"><h2 class="text-xs font-extrabold text-neutral-400 uppercase tracking-wider">Riwayat Baca Terbaru</h2>' +
     historyHtml +
-    '</div>' +
-    '</div>'
+    '</div></div>'
   );
 }
 
-// === 6. KOMUNITAS, CHAT, FORUM & LEADERBOARD ===
+// === KOMUNITAS, CHAT, FORUM & LEADERBOARD ===
 function renderSyncBadge() {
   if (state.syncStatus === 'online') {
     return '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-400">● LIVE (' + (state.syncSource || 'sync') + ')</span>';
@@ -1044,7 +920,7 @@ function renderSyncBadge() {
 function renderKomunitasHub() {
   return (
     '<div class="p-4 space-y-4">' +
-    '<div class="flex items-center justify-between"><div class="flex items-center gap-2"><h1 class="text-xl font-extrabold">Komunitas</h1>' + renderSyncBadge() + '</div><button onclick="openStickerModal(\'chat\')" class="px-3 py-1.5 rounded-xl bg-[#191923] border border-white/10 text-xs font-bold text-rose-400">🎭 Stiker</button></div>' +
+    '<div class="flex items-center justify-between"><div class="flex items-center gap-2"><h1 class="text-xl font-extrabold">Komunitas</h1>' + renderSyncBadge() + '</div><button onclick="openStickerModal(\'chat\')" class="px-3 py-1.5 rounded-xl bg-[#191923] border border-white/10 text-xs font-bold text-rose-400">🎭 Stiker &amp; Buat</button></div>' +
     '<div class="grid grid-cols-2 gap-1.5 bg-[#14141c] p-1 rounded-2xl border border-white/[0.07]">' +
     '<button onclick="state.komunitasSubTab=\'chat\'; render()" class="py-2 rounded-xl text-xs font-bold ' + (state.komunitasSubTab === 'chat' ? 'bg-[#252532] text-white' : 'text-neutral-400') + '">Chat (' + umumMessages.length + ')</button>' +
     '<button onclick="state.komunitasSubTab=\'forum\'; render()" class="py-2 rounded-xl text-xs font-bold ' + (state.komunitasSubTab === 'forum' ? 'bg-rose-600 text-white' : 'text-neutral-400') + '">Forum (' + forumPosts.length + ')</button>' +
@@ -1060,7 +936,7 @@ function renderChatDirectory() {
     '<button onclick="openChannel(\'pengumuman\')" class="w-full flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3.5 rounded-2xl text-left"><span class="text-sm font-bold text-white">📢 #pengumuman</span><span class="text-xs text-rose-400 font-bold">Buka →</span></button>' +
     '<button onclick="openChannel(\'umum\')" class="w-full flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3.5 rounded-2xl text-left"><span class="text-sm font-bold text-white">💬 #obrolan-umum (' + umumMessages.length + ')</span><span class="text-xs text-rose-400 font-bold">Buka →</span></button>' +
     '<button onclick="switchTab(\'leaderboard\')" class="w-full flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3.5 rounded-2xl text-left"><span class="text-sm font-bold text-white">⚡ Top EXP Leaderboard (' + leaderboardUsers.length + ')</span><span class="text-xs text-rose-400 font-bold">Lihat →</span></button>' +
-    '<button onclick="switchTab(\'kontak\')" class="w-full flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3.5 rounded-2xl text-left"><span class="text-sm font-bold text-white">📩 Request Judul & Kontak Admin</span><span class="text-xs text-rose-400 font-bold">Kirim →</span></button>' +
+    '<button onclick="switchTab(\'kontak\')" class="w-full flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3.5 rounded-2xl text-left"><span class="text-sm font-bold text-white">📩 Request Judul &amp; Kontak Admin</span><span class="text-xs text-rose-400 font-bold">Kirim →</span></button>' +
     '</div>'
   );
 }
@@ -1071,23 +947,23 @@ function renderForumFeed() {
     '<div class="flex items-center justify-between bg-[#14141c] border border-white/10 p-3 rounded-2xl"><div><p class="text-xs font-bold text-white">Forum Diskusi</p><p class="text-[11px] text-neutral-400">+25 EXP per posting • Sinkron Real-Time</p></div><button onclick="openForumModal()" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">+ Buat Post</button></div>' +
     (forumPosts.length === 0
       ? '<div class="py-12 text-center text-xs text-neutral-500 bg-[#14141c] rounded-2xl border border-white/[0.07]">Belum ada postingan forum (0). Jadilah yang pertama!</div>'
-      : forumPosts
-          .map(function (post) {
-            return (
-              '<article class="bg-[#14141c] border border-white/[0.08] rounded-2xl p-3.5 space-y-2">' +
-              '<div class="flex items-center justify-between"><div class="flex items-center gap-2"><img src="' + post.avatar + '" class="w-7 h-7 rounded-full" /><span class="text-xs font-bold text-white">' + post.author + '</span><span class="text-[10px] text-neutral-500">' + post.time + '</span></div>' +
-              (isAdmin() ? '<button onclick="deleteForumPost(\'' + post.id + '\')" class="text-[10px] text-rose-400 font-bold">Hapus</button>' : '') +
-              '</div>' +
-              '<h3 class="text-sm font-extrabold text-white">' + post.title + '</h3>' +
-              '<p class="text-xs text-neutral-300">' + post.body + '</p>' +
-              (post.sticker ? '<img src="' + post.sticker + '" class="sticker-msg" />' : '') +
-              '<div class="flex flex-wrap gap-1.5 pt-1">' +
-              (post.reactions || []).map(function (r) { return '<button onclick="toggleForumReaction(\'' + post.id + '\', \'' + r.id + '\')" class="react-pill ' + (r.active ? 'active' : '') + '"><img src="' + r.img + '" class="react-avatar" /><span>' + r.count + '</span></button>'; }).join('') +
-              '</div>' +
-              '</article>'
-            );
-          })
-          .join('')) +
+      : forumPosts.map(function (post) {
+          return (
+            '<article class="bg-[#14141c] border border-white/[0.08] rounded-2xl p-3.5 space-y-2">' +
+            '<div class="flex items-center justify-between"><div class="flex items-center gap-2"><img src="' + post.avatar + '" class="w-7 h-7 rounded-full" /><span class="text-xs font-bold text-white">' + post.author + '</span><span class="text-[10px] text-neutral-500">' + post.time + '</span></div>' +
+            (isAdmin() ? '<button onclick="deleteForumPost(\'' + post.id + '\')" class="text-[10px] text-rose-400 font-bold">Hapus</button>' : '') +
+            '</div>' +
+            '<h3 class="text-sm font-extrabold text-white">' + post.title + '</h3>' +
+            '<p class="text-xs text-neutral-300">' + post.body + '</p>' +
+            (post.sticker ? '<img src="' + post.sticker + '" class="sticker-msg" />' : '') +
+            '<div class="flex flex-wrap gap-1.5 pt-1">' +
+            (post.reactions || []).map(function (r) {
+              return '<button onclick="toggleForumReaction(\'' + post.id + '\', \'' + r.id + '\')" class="react-pill ' + (r.active ? 'active' : '') + '"><img src="' + r.img + '" class="react-avatar" /><span>' + r.count + '</span></button>';
+            }).join('') +
+            '<button onclick="openReactionPickerForPost(\'' + post.id + '\')" class="react-pill text-neutral-400 hover:text-rose-400">+ 😊</button>' +
+            '</div></article>'
+          );
+        }).join('')) +
     '</div>'
   );
 }
@@ -1117,9 +993,11 @@ function renderPengumumanChannel() {
     '<button onclick="state.activeChannel=null; render()" class="text-xs font-bold text-rose-400">← Kembali</button>' +
     '<div class="bg-[#1e1218] border-l-2 border-rose-500 rounded-r-2xl p-3.5 space-y-1.5"><p class="text-xs font-extrabold text-rose-400">Kanal Pengumuman</p><p class="text-xs text-neutral-300">' + (pengumumanReactions.length ? 'Reaksi tersimpan.' : 'Belum ada reaksi (0).') + '</p></div>' +
     '<div class="flex flex-wrap gap-1.5">' +
-    pengumumanReactions.map(function (r) { return '<button onclick="togglePengumumanReaction(\'' + r.id + '\')" class="react-pill ' + (r.active ? 'active' : '') + '"><img src="' + r.img + '" class="react-avatar" /><span>' + r.count + '</span></button>'; }).join('') +
-    '</div>' +
-    '</div>'
+    pengumumanReactions.map(function (r) {
+      return '<button onclick="togglePengumumanReaction(\'' + r.id + '\')" class="react-pill ' + (r.active ? 'active' : '') + '"><img src="' + r.img + '" class="react-avatar" /><span>' + r.count + '</span></button>';
+    }).join('') +
+    '<button onclick="openStickerModal(\'reactPengumuman\')" class="react-pill text-rose-400 border-rose-500/40">+ 🎭</button>' +
+    '</div></div>'
   );
 }
 
@@ -1130,16 +1008,14 @@ function renderUmumChatChannel() {
     '<div class="space-y-3">' +
     (umumMessages.length === 0
       ? '<div class="py-12 text-center text-xs text-neutral-500 bg-[#14141c] rounded-2xl border border-white/[0.07]">Belum ada pesan di chat (0). Kirim pesan pertama kamu!</div>'
-      : umumMessages
-          .map(function (m) {
-            return (
-              '<div class="flex items-start gap-2.5 bg-[#14141c] p-3 rounded-2xl"><img src="' + m.avatar + '" class="w-8 h-8 rounded-full" /><div class="space-y-1"><div class="flex items-center gap-1.5"><span class="text-xs font-bold text-white">' + m.user + '</span><span class="text-[10px] text-rose-400">' + m.badge + '</span><span class="text-[10px] text-neutral-500">' + m.time + '</span></div>' +
-              (m.text ? '<p class="text-xs text-neutral-200">' + m.text + '</p>' : '') +
-              (m.sticker ? '<img src="' + m.sticker + '" class="sticker-msg" />' : '') +
-              '</div></div>'
-            );
-          })
-          .join('')) +
+      : umumMessages.map(function (m) {
+          return (
+            '<div class="flex items-start gap-2.5 bg-[#14141c] p-3 rounded-2xl"><img src="' + m.avatar + '" class="w-8 h-8 rounded-full" /><div class="space-y-1"><div class="flex items-center gap-1.5"><span class="text-xs font-bold text-white">' + m.user + '</span><span class="text-[10px] text-rose-400">' + m.badge + '</span><span class="text-[10px] text-neutral-500">' + m.time + '</span></div>' +
+            (m.text ? '<p class="text-xs text-neutral-200">' + m.text + '</p>' : '') +
+            (m.sticker ? '<img src="' + m.sticker + '" class="sticker-msg" />' : '') +
+            '</div></div>'
+          );
+        }).join('')) +
     '</div>' +
     '<form onsubmit="sendChatMessage(event)" class="flex gap-2"><input id="chatTextInput" type="text" placeholder="Kirim pesan (+5 EXP)..." class="flex-1 bg-[#16161f] border border-white/10 rounded-xl px-3 py-2 text-xs text-white" /><button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Kirim</button></form>' +
     '</div>'
@@ -1178,15 +1054,12 @@ function sendChatMessage(e) {
   render();
 }
 
-// === 7. KONTAK / REQUEST JUDUL ===
+// === KONTAK / REQUEST JUDUL ===
 function submitContactRequest(e) {
   e.preventDefault();
   const subj = document.getElementById('contactSubjectInput').value.trim();
   const msg = document.getElementById('contactBodyInput').value.trim();
-  if (!subj || !msg) {
-    showToast('Lengkapi subjek dan pesan dulu');
-    return;
-  }
+  if (!subj || !msg) { showToast('Lengkapi subjek dan pesan dulu'); return; }
   state.contactMessages.unshift({
     id: 'cnt_' + Date.now(),
     sender: state.user.name,
@@ -1205,7 +1078,7 @@ function renderKontakPage() {
   return (
     '<div class="p-4 space-y-4">' +
     '<button onclick="switchTab(\'komunitas\')" class="text-xs font-bold text-rose-400">← Kembali</button>' +
-    '<h1 class="text-lg font-extrabold">📩 Request Judul & Kontak</h1>' +
+    '<h1 class="text-lg font-extrabold">📩 Request Judul &amp; Kontak</h1>' +
     '<form onsubmit="submitContactRequest(event)" class="bg-[#14141c] border border-white/10 rounded-2xl p-3.5 space-y-2.5">' +
     '<input id="contactSubjectInput" type="text" placeholder="Judul komik / topik..." class="w-full bg-[#16161f] border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />' +
     '<textarea id="contactBodyInput" rows="3" placeholder="Tulis request atau masukan untuk admin..." class="w-full bg-[#16161f] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"></textarea>' +
@@ -1213,18 +1086,15 @@ function renderKontakPage() {
     '</form>' +
     (state.contactMessages.length
       ? '<div class="space-y-2"><h2 class="text-xs font-bold text-neutral-400 uppercase">Riwayat Pesan (' + state.contactMessages.length + ')</h2>' +
-        state.contactMessages
-          .map(function (m) {
-            return '<div class="bg-[#14141c] border border-white/[0.07] p-3 rounded-xl space-y-1"><div class="flex justify-between"><span class="text-xs font-bold text-white">' + m.subject + '</span><span class="text-[10px] text-neutral-500">' + m.time + '</span></div><p class="text-xs text-neutral-300">' + m.message + '</p></div>';
-          })
-          .join('') +
-        '</div>'
+        state.contactMessages.map(function (m) {
+          return '<div class="bg-[#14141c] border border-white/[0.07] p-3 rounded-xl space-y-1"><div class="flex justify-between"><span class="text-xs font-bold text-white">' + m.subject + '</span><span class="text-[10px] text-neutral-500">' + m.time + '</span></div><p class="text-xs text-neutral-300">' + m.message + '</p></div>';
+        }).join('') + '</div>'
       : '') +
     '</div>'
   );
 }
 
-// === 8. PROFIL, ADMIN DASHBOARD & PENGATURAN ===
+// === PROFIL, EDIT PROFIL, ADMIN & PENGATURAN ===
 function renderProfil() {
   const expInfo = getExpLevelInfo(state.user.exp);
   const displayName = state.auth && state.auth.isLoggedIn ? state.user.name : 'Tamu';
@@ -1232,7 +1102,7 @@ function renderProfil() {
 
   const adminPanel = isAdmin()
     ? '<div class="bg-[#14141c] border border-rose-500/25 rounded-2xl p-3.5 space-y-2.5">' +
-      '<p class="text-xs font-extrabold text-rose-400">📊 Statistik & Panel Admin</p>' +
+      '<p class="text-xs font-extrabold text-rose-400">📊 Statistik &amp; Panel Admin</p>' +
       '<div class="grid grid-cols-3 gap-2 text-center">' +
       '<div class="bg-[#1c1c26] rounded-xl p-2"><div class="text-sm font-extrabold text-white">' + state.bookmarks.length + '</div><div class="text-[10px] text-neutral-400">Bookmark</div></div>' +
       '<div class="bg-[#1c1c26] rounded-xl p-2"><div class="text-sm font-extrabold text-white">' + state.chapterReports.length + '</div><div class="text-[10px] text-neutral-400">Laporan</div></div>' +
@@ -1240,20 +1110,21 @@ function renderProfil() {
       '</div>' +
       (state.chapterReports.length
         ? '<div class="space-y-1.5 pt-1"><div class="flex justify-between items-center"><span class="text-[11px] font-bold text-amber-400">Laporan Chapter Rusak:</span><button onclick="state.chapterReports=[]; saveChapterReports(); render()" class="text-[10px] text-neutral-400">Hapus Semua</button></div>' +
-          state.chapterReports
-            .slice(0, 5)
-            .map(function (r) {
-              return '<div class="bg-[#1c1c26] p-2 rounded-lg text-[11px]"><p class="font-bold text-white">' + r.seriesTitle + ' • ' + r.chapterTitle + '</p><p class="text-neutral-400">' + r.note + ' (' + r.time + ')</p></div>';
-            })
-            .join('') +
-          '</div>'
+          state.chapterReports.slice(0, 5).map(function (r) {
+            return '<div class="bg-[#1c1c26] p-2 rounded-lg text-[11px]"><p class="font-bold text-white">' + r.seriesTitle + ' • ' + r.chapterTitle + '</p><p class="text-neutral-400">' + r.note + ' (' + r.time + ')</p></div>';
+          }).join('') + '</div>'
         : '') +
       '</div>'
     : '';
 
   return (
-    '<div class="p-4 space-y-4">' +
-    '<div class="flex items-center gap-3"><img src="' + state.user.avatar + '" class="w-16 h-16 rounded-full border-2 border-rose-500" /><div><div class="flex items-center gap-2"><h2 class="text-lg font-extrabold text-white">' + displayName + '</h2>' + (isAdmin() ? '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-extrabold">ADMIN</span>' : '<span class="px-2 py-0.5 rounded bg-white/10 text-neutral-300 text-[10px] font-bold">MEMBER</span>') + '</div><p class="text-xs text-neutral-400">' + displayHandle + '</p><p class="text-xs font-bold text-rose-400 mt-0.5">Lv. ' + expInfo.level + ' • ' + expInfo.title + '</p></div></div>' +
+    '<div class="space-y-4">' +
+    '<div class="relative h-28" style="background: ' + state.user.banner + '">' +
+    '<button onclick="switchTab(\'pengaturan\')" class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-black/60 text-rose-400 text-xs font-bold">✏️ Edit Profil</button>' +
+    '<div class="absolute -bottom-9 left-4"><div class="w-20 h-20 rounded-full border-4 border-[#0b0b0f] overflow-hidden bg-[#1c1c26]"><img src="' + state.user.avatar + '" class="w-full h-full object-cover" /></div></div>' +
+    '</div>' +
+    '<div class="pt-8 px-4 space-y-4">' +
+    '<div><div class="flex items-center gap-2"><h2 class="text-lg font-extrabold text-white">' + displayName + '</h2>' + (isAdmin() ? '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-extrabold">ADMIN</span>' : '<span class="px-2 py-0.5 rounded bg-white/10 text-neutral-300 text-[10px] font-bold">MEMBER</span>') + '</div><p class="text-xs text-neutral-400">' + displayHandle + '</p><p class="text-xs font-bold text-rose-400 mt-0.5">Lv. ' + expInfo.level + ' • ' + expInfo.title + '</p><p class="text-xs text-neutral-300 mt-1.5">' + (state.user.bio || '') + '</p></div>' +
     '<div class="bg-[#14141c] border border-white/10 rounded-2xl p-3.5 space-y-2"><div class="flex justify-between text-xs"><span class="font-bold text-white">⚡ Total EXP</span><span class="font-extrabold text-rose-400">' + state.user.exp.toLocaleString('id-ID') + ' EXP</span></div><div class="w-full h-2.5 bg-[#0b0b0f] rounded-full overflow-hidden"><div class="h-full bg-rose-600" style="width:' + expInfo.percent + '%"></div></div></div>' +
     adminPanel +
     '<button onclick="toggleDimTheme()" class="w-full py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold text-neutral-200">🌓 Mode Layar: ' + (state.dimTheme ? 'Dim Malam' : 'Hitam Pekat') + '</button>' +
@@ -1261,9 +1132,24 @@ function renderProfil() {
     (isAdmin()
       ? '<button onclick="toggleMaintenanceMode()" class="w-full py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold ' + (state.maintenanceMode ? 'text-amber-400' : 'text-neutral-300') + '">🛠️ Maintenance Mode: ' + (state.maintenanceMode ? 'ON' : 'OFF') + '</button>'
       : '') +
-    '<button onclick="switchTab(\'pengaturan\')" class="w-full py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold text-white">⚙️ Pengaturan & Backup Data</button>' +
-    '</div>'
+    '<button onclick="switchTab(\'pengaturan\')" class="w-full py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold text-white">⚙️ Pengaturan Akun &amp; Backup Data</button>' +
+    '</div></div>'
   );
+}
+
+function saveProfileDetails(e) {
+  e.preventDefault();
+  const nameVal = document.getElementById('editProfileNameInput').value.trim();
+  const userVal = document.getElementById('editProfileUserInput').value.trim();
+  const bioVal = document.getElementById('editProfileBioInput').value.trim();
+  if (nameVal) state.user.name = nameVal;
+  if (userVal) state.user.username = userVal.startsWith('@') ? userVal : '@' + userVal;
+  state.user.bio = bioVal;
+  saveAuthSession();
+  syncLeaderboardWithUser(true);
+  updateHeaderExpBadge();
+  showToast('✓ Profil berhasil disimpan');
+  render();
 }
 
 function toggleAdminRole() {
@@ -1293,336 +1179,4 @@ function toggleAdminRole() {
 function exportBackupJson() {
   const payload = {
     exportedAt: new Date().toISOString(),
-    exp: state.user.exp,
-    bookmarks: state.bookmarks,
-    history: state.history,
-    readChapters: state.readChapters,
-    userRatings: state.userRatings,
-    commentsMap: state.commentsMap,
-    seriesReactionsMap: state.seriesReactionsMap,
-    chat: umumMessages,
-    forum: forumPosts,
-    leaderboard: leaderboardUsers
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'devilcomic-backup.json';
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast('✓ Backup JSON diunduh');
-}
-
-function importBackupJson(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    try {
-      const data = JSON.parse(e.target.result);
-      if (typeof data.exp === 'number') {
-        state.user.exp = Math.max(0, data.exp);
-        localStorage.setItem('dc_user_exp', String(state.user.exp));
-      }
-      if (Array.isArray(data.bookmarks)) {
-        state.bookmarks = data.bookmarks;
-        saveBookmarks();
-      }
-      if (Array.isArray(data.history)) {
-        state.history = data.history;
-        localStorage.setItem('dc_history', JSON.stringify(state.history));
-      }
-      if (Array.isArray(data.readChapters)) {
-        state.readChapters = data.readChapters;
-        localStorage.setItem('dc_read_chapters', JSON.stringify(state.readChapters));
-      }
-      if (data.userRatings && typeof data.userRatings === 'object') {
-        state.userRatings = data.userRatings;
-        saveUserRatings();
-      }
-      if (data.commentsMap && typeof data.commentsMap === 'object') {
-        state.commentsMap = data.commentsMap;
-        saveCommentsMap();
-      }
-      if (data.seriesReactionsMap && typeof data.seriesReactionsMap === 'object') {
-        state.seriesReactionsMap = data.seriesReactionsMap;
-        saveSeriesReactionsMap();
-      }
-      if (Array.isArray(data.chat)) {
-        umumMessages.length = 0;
-        data.chat.forEach(function (x) { umumMessages.push(x); });
-        saveChatMessages();
-      }
-      if (Array.isArray(data.forum)) {
-        forumPosts.length = 0;
-        data.forum.forEach(function (x) { forumPosts.push(x); });
-        saveForumPosts();
-      }
-      if (Array.isArray(data.leaderboard)) {
-        leaderboardUsers.length = 0;
-        data.leaderboard.forEach(function (x) { leaderboardUsers.push(x); });
-        localStorage.setItem('dc_leaderboard', JSON.stringify(leaderboardUsers));
-      }
-      updateHeaderExpBadge();
-      render();
-      showToast('✓ Backup JSON berhasil dipulihkan');
-    } catch (_) {
-      showToast('File backup tidak valid');
-    }
-  };
-  reader.readAsText(file);
-}
-
-function renderPengaturan() {
-  return (
-    '<div class="p-4 space-y-4">' +
-    '<button onclick="switchTab(\'profil\')" class="text-xs font-bold text-rose-400">← Kembali</button>' +
-    '<h1 class="text-lg font-extrabold">Pengaturan & Backup</h1>' +
-    '<div class="bg-[#14141c] border border-white/10 rounded-2xl p-3.5 flex items-center justify-between"><span class="text-xs font-bold text-white">Ganti Foto Profil</span><label class="cursor-pointer px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Upload<input type="file" accept="image/*" onchange="handleUploadWithLoading(event, \'avatar\')" class="hidden" /></label></div>' +
-    '<div class="bg-[#14141c] border border-white/10 rounded-2xl p-3.5 space-y-2.5">' +
-    '<p class="text-xs font-extrabold text-white">Backup & Restore Data (JSON)</p>' +
-    '<div class="flex gap-2">' +
-    '<button onclick="exportBackupJson()" class="flex-1 py-2 rounded-xl bg-white/10 text-xs font-bold text-white">Export JSON</button>' +
-    '<label class="flex-1 py-2 rounded-xl bg-rose-600 text-xs font-bold text-white text-center cursor-pointer">Import JSON<input type="file" accept="application/json" onchange="importBackupJson(event)" class="hidden" /></label>' +
-    '</div></div>' +
-    '</div>'
-  );
-}
-
-function handleUploadWithLoading(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    state.user.avatar = e.target.result;
-    saveAuthSession();
-    syncLeaderboardWithUser(true);
-    const hdr = document.getElementById('headerAvatarImg');
-    if (hdr) hdr.src = e.target.result;
-    showToast('✓ Foto profil diperbarui');
-    render();
-  };
-  reader.readAsDataURL(file);
-}
-
-function renderLeaderboard() {
-  return (
-    '<div class="p-4 space-y-3">' +
-    '<div class="flex items-center justify-between"><div class="flex items-center gap-2"><button onclick="switchTab(\'komunitas\')" class="text-xs font-bold text-rose-400">← Kembali</button>' + renderSyncBadge() + '</div>' + (isAdmin() && leaderboardUsers.length ? '<button onclick="resetLeaderboard()" class="text-xs font-bold text-neutral-400">Reset 0</button>' : '') + '</div>' +
-    '<h1 class="text-lg font-extrabold">🏆 Top EXP Leaderboard</h1>' +
-    (leaderboardUsers.length === 0
-      ? '<div class="py-12 text-center text-xs text-neutral-500 bg-[#14141c] rounded-2xl border border-white/[0.07]">Leaderboard masih 0. Dapatkan EXP untuk masuk peringkat!</div>'
-      : leaderboardUsers
-          .map(function (u, i) {
-            return '<div class="flex items-center justify-between bg-[#14141c] border border-white/10 p-3 rounded-2xl"><div class="flex items-center gap-3"><span class="text-xs font-extrabold text-rose-400">#' + (i + 1) + '</span><img src="' + u.avatar + '" class="w-9 h-9 rounded-full" /><div><p class="text-xs font-bold text-white">' + u.name + (u.role === 'admin' ? ' [ADMIN]' : '') + '</p><p class="text-[10px] text-neutral-500">Lv. ' + u.level + '</p></div></div><span class="text-xs font-extrabold text-rose-400">⚡ ' + Number(u.exp || 0).toLocaleString('id-ID') + ' EXP</span></div>';
-          })
-          .join('')) +
-    '</div>'
-  );
-}
-
-function resetLeaderboard() {
-  if (!isAdmin()) return;
-  leaderboardUsers.length = 0;
-  localStorage.setItem('dc_leaderboard', '[]');
-  pushRealtimeSync('leaderboard_reset', {});
-  render();
-  showToast('Leaderboard direset ke 0');
-}
-
-function openStickerModal(target) {
-  state.stickerTarget = target;
-  const modal = document.getElementById('stickerModal');
-  const panel = document.getElementById('stickerListPanel');
-  if (panel) {
-    panel.innerHTML = stickerLibrary
-      .map(function (s) {
-        return '<button onclick="selectSticker(\'' + s.img + '\')" class="bg-[#1c1c26] border border-white/10 rounded-2xl p-2 flex flex-col items-center gap-1"><img src="' + s.img + '" class="w-16 h-16 rounded-xl object-cover" /><span class="text-[10px] text-neutral-300">' + s.label + '</span></button>';
-      })
-      .join('');
-  }
-  if (modal) modal.classList.remove('hidden');
-}
-
-function closeStickerModal() {
-  const modal = document.getElementById('stickerModal');
-  if (modal) modal.classList.add('hidden');
-}
-
-function selectSticker(imgUrl) {
-  closeStickerModal();
-  if (state.stickerTarget === 'forumPost') {
-    state.pendingForumSticker = imgUrl;
-    const box = document.getElementById('forumAttachedStickerBox');
-    const img = document.getElementById('forumAttachedStickerImg');
-    if (img) img.src = imgUrl;
-    if (box) {
-      box.classList.remove('hidden');
-      box.classList.add('flex');
-    }
-  } else {
-    state.activeTab = 'komunitas';
-    state.activeChannel = 'umum';
-    const info = getExpLevelInfo(state.user.exp);
-    const msgObj = {
-      id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-      user: state.user.name,
-      badge: isAdmin() ? 'ADMIN • LV.' + info.level : 'LV.' + info.level,
-      avatar: state.user.avatar,
-      time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
-      text: '',
-      sticker: imgUrl
-    };
-    umumMessages.push(msgObj);
-    saveChatMessages();
-    pushRealtimeSync('chat_send', msgObj);
-    addUserExp(5, 'Stiker Chat');
-    render();
-  }
-}
-
-function toggleForumReaction(postId, reactId) {
-  const post = forumPosts.find(function (p) { return p.id === postId; });
-  if (!post || !Array.isArray(post.reactions)) return;
-  const r = post.reactions.find(function (x) { return x.id === reactId; });
-  if (!r) return;
-  r.active = !r.active;
-  r.count += r.active ? 1 : -1;
-  saveForumPosts();
-  pushRealtimeSync('forum_update', post);
-  render();
-}
-
-function togglePengumumanReaction(reactId) {
-  const r = pengumumanReactions.find(function (x) { return x.id === reactId; });
-  if (!r) return;
-  r.active = !r.active;
-  r.count += r.active ? 1 : -1;
-  savePengumumanReactions();
-  pushRealtimeSync('pengumuman_reactions', pengumumanReactions);
-  render();
-}
-
-function openForumModal() {
-  const m = document.getElementById('createForumModal');
-  if (m) m.classList.remove('hidden');
-}
-function closeForumModal() {
-  const m = document.getElementById('createForumModal');
-  if (m) m.classList.add('hidden');
-}
-function clearForumSticker() {
-  state.pendingForumSticker = null;
-  const box = document.getElementById('forumAttachedStickerBox');
-  if (box) {
-    box.classList.add('hidden');
-    box.classList.remove('flex');
-  }
-}
-function submitForumPost() {
-  const titleEl = document.getElementById('forumTitleInput');
-  const bodyEl = document.getElementById('forumBodyInput');
-  const catEl = document.getElementById('forumCategoryInput');
-  const title = titleEl ? titleEl.value.trim() : '';
-  const body = bodyEl ? bodyEl.value.trim() : '';
-  const category = catEl ? catEl.value : 'Umum';
-  if (!title) {
-    showToast('Isi judul diskusi dulu!');
-    return;
-  }
-  const info = getExpLevelInfo(state.user.exp);
-  const newPost = {
-    id: 'fp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-    author: state.user.name,
-    badge: isAdmin() ? 'ADMIN • LV.' + info.level : 'LV.' + info.level,
-    avatar: state.user.avatar,
-    category: category,
-    time: 'Baru saja',
-    title: title,
-    body: body || 'Diskusi baru di forum DevilComic.',
-    sticker: state.pendingForumSticker,
-    commentsCount: 0,
-    reactions: [
-      { id: 'fr_' + Date.now(), img: 'https://api.dicebear.com/9.x/adventurer/svg?seed=BlueGirl&backgroundColor=1e3a8a', count: 1, active: true }
-    ]
-  };
-  forumPosts.unshift(newPost);
-  saveForumPosts();
-  pushRealtimeSync('forum_create', newPost);
-  if (titleEl) titleEl.value = '';
-  if (bodyEl) bodyEl.value = '';
-  clearForumSticker();
-  closeForumModal();
-  state.komunitasSubTab = 'forum';
-  addUserExp(25, 'Posting Forum');
-  render();
-}
-
-function toggleProfileDropdown() {
-  updateHeaderExpBadge();
-  const d = document.getElementById('profileDropdown');
-  if (d) d.classList.toggle('hidden');
-}
-function closeDropdown() {
-  const d = document.getElementById('profileDropdown');
-  if (d) d.classList.add('hidden');
-}
-function openNotifSheet() {
-  const m = document.getElementById('notifModal');
-  if (m) m.classList.remove('hidden');
-}
-function closeNotifSheet() {
-  const m = document.getElementById('notifModal');
-  if (m) m.classList.add('hidden');
-}
-function openSearchModal() {
-  switchTab('komik');
-}
-function showToast(msg) {
-  const t = document.getElementById('toastBox');
-  if (!t) return;
-  t.textContent = msg;
-  t.classList.remove('hidden');
-  clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 2400);
-}
-
-// Keyboard Shortcuts untuk Reader (Panah Kiri/Kanan & F)
-document.addEventListener('keydown', function (e) {
-  if (state.activeTab !== 'reader') return;
-  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-  if (e.key === 'ArrowLeft') {
-    if (state.readerMode === 'page') stepReaderPage(-1);
-    else stepChapter('prev');
-  } else if (e.key === 'ArrowRight') {
-    if (state.readerMode === 'page') stepReaderPage(1);
-    else stepChapter('next');
-  } else if (e.key === 'f' || e.key === 'F') {
-    state.readerFitWidth = !state.readerFitWidth;
-    render();
-  }
-});
-
-const hdrAvatar = document.getElementById('headerAvatarImg');
-if (hdrAvatar && state.user && state.user.avatar) {
-  hdrAvatar.src = state.user.avatar;
-}
-
-render();
-syncLeaderboardWithUser(false);
-updateHeaderExpBadge();
-updateBottomNav();
-loadComicsFromApi({ type: 'ALL', page: 1 });
-
-if (typeof pullRealtimeSync === 'function') {
-  setInterval(function () {
-    if (state.activeTab === 'komunitas' || state.activeTab === 'leaderboard') {
-      pullRealtimeSync(true);
-    }
-  }, 4000);
-
-  pullRealtimeSync(false).then(function () {
-    syncLeaderboardWithUser(true);
-  });
-}
+    exp: state.user.exp
