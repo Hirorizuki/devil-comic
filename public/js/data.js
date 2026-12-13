@@ -1,3 +1,7 @@
+const GOOGLE_CLIENT_ID = ''; // Isi dengan Google OAuth Client ID jika ingin tombol GIS resmi Google aktif
+
+const savedAuth = JSON.parse(localStorage.getItem('dc_auth_session') || 'null');
+
 const state = {
   activeTab: 'home',
   komunitasSubTab: 'chat',
@@ -19,14 +23,33 @@ const state = {
   stickerTarget: 'chat',
   reactTargetPostId: null,
   pendingForumSticker: null,
+  auth: savedAuth || {
+    isLoggedIn: true,
+    provider: 'local',
+    email: 'devilcry@devilcomic.local'
+  },
   user: {
-    name: 'Devil Cry',
-    username: '@blood.demon.cry',
-    avatar: 'https://api.dicebear.com/9.x/adventurer/svg?seed=DevilCry&backgroundColor=1e1b2e',
+    name: (savedAuth && savedAuth.name) || 'Devil Cry',
+    username: (savedAuth && savedAuth.username) || '@blood.demon.cry',
+    avatar: (savedAuth && savedAuth.avatar) || 'https://api.dicebear.com/9.x/adventurer/svg?seed=DevilCry&backgroundColor=1e1b2e',
     banner: 'linear-gradient(135deg, #2a0814 0%, #3b0764 55%, #0b0b0f 100%)',
     exp: Number(localStorage.getItem('dc_user_exp') || 1250)
   }
 };
+
+function saveAuthSession() {
+  localStorage.setItem(
+    'dc_auth_session',
+    JSON.stringify({
+      isLoggedIn: state.auth.isLoggedIn,
+      provider: state.auth.provider,
+      email: state.auth.email,
+      name: state.user.name,
+      username: state.user.username,
+      avatar: state.user.avatar
+    })
+  );
+}
 
 function getExpLevelInfo(exp) {
   const level = Math.floor(exp / 500) + 1;
@@ -57,8 +80,17 @@ function updateHeaderExpBadge() {
   const info = getExpLevelInfo(state.user.exp);
   const nameEl = document.getElementById('dropdownUserName');
   const expEl = document.getElementById('dropdownUserExp');
-  if (nameEl) nameEl.textContent = state.user.name;
-  if (expEl) expEl.textContent = '⚡ ' + state.user.exp.toLocaleString('id-ID') + ' EXP • Lv. ' + info.level;
+  const isLogged = Boolean(state.auth && state.auth.isLoggedIn);
+
+  if (nameEl) {
+    nameEl.textContent = isLogged ? state.user.name : 'Mode Tamu';
+  }
+  if (expEl) {
+    const tag = state.auth && state.auth.provider === 'google' ? ' • Google' : '';
+    expEl.textContent = isLogged
+      ? '⚡ ' + state.user.exp.toLocaleString('id-ID') + ' EXP • Lv. ' + info.level + tag
+      : 'Belum masuk akun';
+  }
 }
 
 function saveBookmarks() {
