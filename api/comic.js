@@ -39,65 +39,129 @@ module.exports = async (req, res) => {
       return res.send(Buffer.from(imgRes.data));
     }
 
-    // 2. DAFTAR KOMIK TERBARU (Urut dari yang paling baru update + Info Chapter & Waktu)
+    // 2. DAFTAR KOMIK BERDASARKAN CHAPTER BAHASA INDONESIA ('id') TERBARU
     if (action === 'list' || !action) {
       const limit = 20;
-      const offset = (Math.max(1, parseInt(page)) - 1) * limit;
+      const pageNum = Math.max(1, parseInt(page) || 1);
 
-      const params = {
-        limit,
-        offset,
-        'includes[]': ['cover_art', 'author'],
-        'availableTranslatedLanguage[]': ['id'],
-        'contentRating[]': ['safe', 'suggestive'],
-        'order[latestUploadedChapter]': 'desc'
-      };
-
+      // Mode Pencarian Judul (khusus bahasa Indonesia)
       if (q && q.trim()) {
-        params.title = q.trim();
-        delete params['order[latestUploadedChapter]'];
-        params['order[relevance]'] = 'desc';
+        const offset = (pageNum - 1) * limit;
+        const params = {
+          limit,
+          offset,
+          title: q.trim(),
+          'includes[]': ['cover_art'],
+          'availableTranslatedLanguage[]': ['id'],
+          'contentRating[]': ['safe', 'suggestive'],
+          'order[relevance]': 'desc'
+        };
+        if (type === 'Manhwa') params['originalLanguage[]'] = ['ko'];
+        if (type === 'Manhua') params['originalLanguage[]'] = ['zh', 'zh-hk'];
+        if (type === 'Manga') params['originalLanguage[]'] = ['ja'];
+
+        const response = await axios.get(`${MANGADEX_API}/manga`, { params, timeout: 12000 });
+        const rawList = response.data?.data || [];
+
+        const comics = rawList.map(item => {
+          const attr = item.attributes || {};
+          const titles = attr.title || {};
+          const title = titles.id || titles.en || titles['ja-ro'] || Object.values(titles)[0] || 'Tanpa Judul';
+          const descObj = attr.description || {};
+          const synopsis = descObj.id || descObj.en || 'Belum ada sinopsis.';
+
+          const coverRel = (item.relationships || []).find(r => r.type === 'cover_art');
+          const fileName = coverRel?.attributes?.fileName;
+          const rawCover = fileName ? `${UPLOADS_URL}/covers/${item.id}/${fileName}.512.jpg` : '';
+          const cover = rawCover ? `/api/comic?action=image&url=${encodeURIComponent(rawCover)}` : '';
+
+          const origLang = attr.originalLanguage;
+          let comicType = 'Manga';
+          if (origLang === 'ko') comicType = 'Manhwa';
+          else if (origLang === 'zh' || origLang === 'zh-hk') comicType = 'Manhua';
+
+          return {
+            id: item.id,
+            title,
+            type: comicType,
+            status: attr.status === 'completed' ? 'Completed' : 'Ongoing',
+            cover,
+            synopsis,
+            latestChapterId: null,
+            latestChapterLabel: attr.lastChapter ? `Ch. ${attr.lastChapter}` : 'Lihat Ch.',
+            timeAgo: formatTimeAgo(attr.updatedAt)
+          };
+        });
+
+        return res.status(200).json({
+          status: 'ok',
+          total: response.data?.total || comics.length,
+          page: pageNum,
+          data: comics
+        });
       }
 
-      if (type === 'Manhwa') params['originalLanguage[]'] = ['ko'];
-      if (type === 'Manhua') params['originalLanguage[]'] = ['zh', 'zh-hk'];
-      if (type === 'Manga') params['originalLanguage[]'] = ['ja'];
+      // Mode Update Terbaru: ambil langsung dari /chapter bahasa 'id' yang baru terbit
+      const chapLimit = 80;
+      const chapOffset = (pageNum - 1) * chapLimit;
 
-      const response = await axios.get(`${MANGADEX_API}/manga`, { params, timeout: 12000 });
-      const rawList = response.data?.data || [];
+      const chapRes = await axios.get(`${MANGADEX_API}/chapter`, {
+        params: {
+          limit: chapLimit,
+          offset: chapOffset,
+          'translatedLanguage[]': ['id'],
+          'contentRating[]': ['safe', 'suggestive'],
+          'includeFutureUpdates': '0',
+          'order[publishAt]': 'desc'
+        },
+        timeout: 12000
+      });
 
-      // Ambil info chapter terbaru untuk daftar manga tersebut sekaligus (1 request batch)
-      const latestChapIds = rawList
-        .map(m => m.attributes?.latestUploadedChapter)
-        .filter(Boolean);
+      const chapters = chapRes.data?.data || [];
 
-      const chapterMap = {};
-      if (latestChapIds.length > 0) {
-        try {
-          const chapRes = await axios.get(`${MANGADEX_API}/chapter`, {
-            params: {
-              'ids[]': latestChapIds,
-              limit: latestChapIds.length
-            },
-            timeout: 8000
-          });
-          (chapRes.data?.data || []).forEach(ch => {
-            chapterMap[ch.id] = {
-              id: ch.id,
-              chapter: ch.attributes?.chapter || 'Oneshot',
-              timeAgo: formatTimeAgo(ch.attributes?.publishAt || ch.attributes?.createdAt)
-            };
-          });
-        } catch (e) {
-          // Abaikan jika gagal batch chapter, fallback ke data manga
-        }
+      // Kelompokkan per manga agar tiap judul muncul 1 kali dengan chapter 'id' terbarunya
+      const latestByManga = new Map();
+      for (const ch of chapters) {
+        const mangaRel = (ch.relationships || []).find(r => r.type === 'manga');
+        const mangaId = mangaRel?.id;
+        if (!mangaId || latestByManga.has(mangaId)) continue;
+
+        const cAttr = ch.attributes || {};
+        latestByManga.set(mangaId, {
+          chapterId: ch.id,
+          chapterLabel: cAttr.chapter ? `Ch. ${cAttr.chapter}` : 'Oneshot',
+          timeAgo: formatTimeAgo(cAttr.publishAt || cAttr.readableAt || cAttr.createdAt)
+        });
       }
 
-      const comics = rawList.map(item => {
+      const mangaIds = Array.from(latestByManga.keys());
+      if (mangaIds.length === 0) {
+        return res.status(200).json({ status: 'ok', total: 0, page: pageNum, data: [] });
+      }
+
+      const mangaParams = {
+        limit: mangaIds.length,
+        'ids[]': mangaIds,
+        'includes[]': ['cover_art'],
+        'contentRating[]': ['safe', 'suggestive']
+      };
+      if (type === 'Manhwa') mangaParams['originalLanguage[]'] = ['ko'];
+      if (type === 'Manhua') mangaParams['originalLanguage[]'] = ['zh', 'zh-hk'];
+      if (type === 'Manga') mangaParams['originalLanguage[]'] = ['ja'];
+
+      const mangaRes = await axios.get(`${MANGADEX_API}/manga`, { params: mangaParams, timeout: 12000 });
+      const mangaMap = new Map();
+      (mangaRes.data?.data || []).forEach(m => mangaMap.set(m.id, m));
+
+      // Pertahankan urutan waktu upload chapter 'id' paling baru
+      const comics = [];
+      for (const [mangaId, chapInfo] of latestByManga.entries()) {
+        const item = mangaMap.get(mangaId);
+        if (!item) continue;
+
         const attr = item.attributes || {};
         const titles = attr.title || {};
         const title = titles.id || titles.en || titles['ja-ro'] || Object.values(titles)[0] || 'Tanpa Judul';
-
         const descObj = attr.description || {};
         const synopsis = descObj.id || descObj.en || 'Belum ada sinopsis.';
 
@@ -111,32 +175,30 @@ module.exports = async (req, res) => {
         if (origLang === 'ko') comicType = 'Manhwa';
         else if (origLang === 'zh' || origLang === 'zh-hk') comicType = 'Manhua';
 
-        const latestInfo = chapterMap[attr.latestUploadedChapter] || null;
-        const chNum = latestInfo?.chapter || attr.lastChapter || '1';
-        const timeAgo = latestInfo?.timeAgo || formatTimeAgo(attr.updatedAt);
-
-        return {
+        comics.push({
           id: item.id,
           title,
           type: comicType,
           status: attr.status === 'completed' ? 'Completed' : 'Ongoing',
           cover,
           synopsis,
-          latestChapterId: latestInfo?.id || null,
-          latestChapterLabel: `Ch. ${chNum}`,
-          timeAgo
-        };
-      });
+          latestChapterId: chapInfo.chapterId,
+          latestChapterLabel: chapInfo.chapterLabel,
+          timeAgo: chapInfo.timeAgo
+        });
+
+        if (comics.length >= limit) break;
+      }
 
       return res.status(200).json({
         status: 'ok',
-        total: response.data?.total || comics.length,
-        page: parseInt(page),
+        total: chapRes.data?.total || comics.length,
+        page: pageNum,
         data: comics
       });
     }
 
-    // 3. DETAIL KOMIK & DAFTAR CHAPTER
+    // 3. DETAIL KOMIK & DAFTAR CHAPTER KHUSUS BAHASA INDONESIA ('id')
     if (action === 'detail' && id) {
       const [mangaRes, feedRes] = await Promise.all([
         axios.get(`${MANGADEX_API}/manga/${id}`, {
@@ -146,8 +208,9 @@ module.exports = async (req, res) => {
         axios.get(`${MANGADEX_API}/manga/${id}/feed`, {
           params: {
             limit: 100,
-            'translatedLanguage[]': ['id', 'en'],
+            'translatedLanguage[]': ['id'],
             'order[chapter]': 'desc',
+            'order[publishAt]': 'desc',
             'includes[]': ['scanlation_group']
           },
           timeout: 12000
@@ -173,12 +236,10 @@ module.exports = async (req, res) => {
       const genres = (attr.tags || []).map(t => t.attributes?.name?.en).filter(Boolean);
 
       const rawChapters = feedRes.data?.data || [];
-      const idChapters = rawChapters.filter(c => c.attributes?.translatedLanguage === 'id');
-      const chosenChapters = idChapters.length > 0 ? idChapters : rawChapters;
-
       const seenChap = new Set();
       const chapters = [];
-      for (const ch of chosenChapters) {
+
+      for (const ch of rawChapters) {
         const cAttr = ch.attributes || {};
         const chNum = cAttr.chapter || '0';
         if (seenChap.has(chNum)) continue;
@@ -189,9 +250,9 @@ module.exports = async (req, res) => {
           id: ch.id,
           number: chNum,
           title: cAttr.title ? `Ch. ${chNum} - ${cAttr.title}` : `Chapter ${chNum}`,
-          lang: cAttr.translatedLanguage === 'id' ? 'ID' : 'EN',
-          group: groupRel?.attributes?.name || 'Mirror',
-          date: formatTimeAgo(cAttr.publishAt)
+          lang: 'ID',
+          group: groupRel?.attributes?.name || 'Sub Indo',
+          date: formatTimeAgo(cAttr.publishAt || cAttr.readableAt)
         });
       }
 
