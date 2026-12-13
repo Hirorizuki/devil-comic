@@ -82,14 +82,16 @@ function mapShinigamiItem(item, forcedType = '') {
 async function fetchShinigamiList(type, q, page = 1) {
   const pageNum = Math.max(1, parseInt(page) || 1);
   const pageSize = 20;
+  const neededCount = pageNum * pageSize;
+
   const formatParam =
     type === 'Manhwa' ? 'manhwa' : type === 'Manhua' ? 'manhua' : type === 'Manga' ? 'manga' : undefined;
 
   const params = {
-    page: pageNum,
-    page_size: pageSize,
-    per_page: pageSize,
-    limit: pageSize,
+    page: 1,
+    page_size: Math.min(100, Math.max(40, neededCount)),
+    per_page: Math.min(100, Math.max(40, neededCount)),
+    limit: Math.min(100, Math.max(40, neededCount)),
     sort: 'latest',
     sort_order: 'desc'
   };
@@ -106,18 +108,25 @@ async function fetchShinigamiList(type, q, page = 1) {
 
   const body = await callShinigami('/manga/list', params);
   const rows = Array.isArray(body?.data) ? body.data : [];
-  const meta = body?.meta || {};
 
-  const items = rows
-    .filter((row) => !BLOCKED_TITLES.includes(String(row?.title || '').toLowerCase()))
-    .map((row) => mapShinigamiItem(row, type !== 'ALL' ? type : ''));
+  // Deduplikasi berdasarkan id / judul agar tidak ada item ganda
+  const seen = new Set();
+  const uniqueMapped = [];
 
-  const hasNext =
-    typeof meta.has_next === 'boolean'
-      ? meta.has_next
-      : meta.total_pages
-        ? pageNum < Number(meta.total_pages)
-        : items.length >= pageSize;
+  for (const row of rows) {
+    const titleLower = String(row?.title || '').toLowerCase();
+    if (!titleLower || BLOCKED_TITLES.includes(titleLower)) continue;
+
+    const mapped = mapShinigamiItem(row, type !== 'ALL' ? type : '');
+    const uniqueKey = String(mapped.id || titleLower);
+    if (seen.has(uniqueKey)) continue;
+    seen.add(uniqueKey);
+    uniqueMapped.push(mapped);
+  }
+
+  const startIdx = (pageNum - 1) * pageSize;
+  const items = uniqueMapped.slice(startIdx, startIdx + pageSize);
+  const hasNext = uniqueMapped.length > startIdx + pageSize;
 
   return { items, hasNext };
 }
