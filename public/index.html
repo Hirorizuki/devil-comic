@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevilComic - Baca Manhwa, Manhua & Manga Sub Indo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0b0c10; color: #e5e7eb; font-family: 'Inter', 'Segoe UI', sans-serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .card-zoom:hover img { transform: scale(1.06); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-violet-600 selection:text-white">
+
+    <!-- NAVBAR ALA SHINIGAMI -->
+    <header class="bg-[#12141d]/95 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar">
+                <a href="#" onclick="switchView('home')" class="flex items-center gap-2 shrink-0">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center font-black text-white shadow-lg shadow-violet-600/30">
+                        D
+                    </div>
+                    <span class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                        DEVIL<span class="text-violet-500">COMIC</span>
+                    </span>
+                </a>
+
+                <nav class="flex items-center gap-4 text-xs sm:text-sm font-medium whitespace-nowrap">
+                    <button onclick="switchView('home')" id="nav-home" class="text-violet-400 font-semibold transition">Beranda</button>
+                    <button onclick="switchView('bookmark')" id="nav-bookmark" class="text-slate-300 hover:text-violet-400 transition flex items-center gap-1">
+                        Bookmark <span id="bookmarkCountBadge" class="bg-violet-600/30 text-violet-300 text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+                    </button>
+                    <button onclick="switchView('community')" id="nav-community" class="text-slate-300 hover:text-violet-400 transition">Komunitas</button>
+                    <button onclick="switchView('profile')" id="nav-profile" class="text-slate-300 hover:text-violet-400 transition">Profil</button>
+                </nav>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+                <form onsubmit="submitSearch(event)" class="hidden md:flex items-center bg-[#1a1d29] border border-slate-700/80 rounded-lg px-3 py-1.5">
+                    <input type="text" id="desktopSearch" placeholder="Cari komik..." class="bg-transparent text-xs text-white focus:outline-none w-44">
+                    <button type="submit" class="text-xs text-violet-400 font-semibold ml-1">Cari</button>
+                </form>
+                <div id="authArea"></div>
+            </div>
+        </div>
+
+        <!-- Bar Pencarian Mobile -->
+        <form onsubmit="submitSearch(event)" class="md:hidden px-4 pb-2.5 flex gap-2">
+            <input type="text" id="mobileSearch" placeholder="Cari judul manhwa, manhua, manga..." 
+                class="flex-grow bg-[#1a1d29] border border-slate-800 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500">
+            <button type="submit" class="bg-violet-600 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">Cari</button>
+        </form>
+    </header>
+
+    <!-- TOAST NOTIFIKASI LEVEL UP / EXP -->
+    <div id="expToast" class="fixed bottom-5 right-5 z-50 hidden bg-[#161926] border border-violet-500/60 text-white px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 transition">
+        <span class="bg-violet-600 text-white px-2 py-0.5 rounded font-bold">+EXP</span>
+        <span id="expToastText">Mendapatkan +25 EXP!</span>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main class="max-w-7xl mx-auto px-4 py-6 flex-grow w-full">
+
+        <!-- ==================== 1. VIEW BERANDA (HOME) ==================== -->
+        <section id="view-home" class="space-y-6">
+            <div id="heroBanner" class="hidden rounded-2xl overflow-hidden bg-[#151823] border border-slate-800/80 p-5 sm:p-7 flex-col md:flex-row items-center gap-6"></div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                    <button onclick="filterType('ALL')" id="type-ALL" class="type-btn bg-violet-600 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg">Semua</button>
+                    <button onclick="filterType('Manhwa')" id="type-Manhwa" class="type-btn bg-[#161924] hover:bg-slate-800 text-slate-300 text-xs font-semibold px-3.5 py-1.5 rounded-lg">Manhwa (KR)</button>
+                    <button onclick="filterType('Manhua')" id="type-Manhua" class="type-btn bg-[#161924] hover:bg-slate-800 text-slate-300 text-xs font-semibold px-3.5 py-1.5 rounded-lg">Manhua (CN)</button>
+                    <button onclick="filterType('Manga')" id="type-Manga" class="type-btn bg-[#161924] hover:bg-slate-800 text-slate-300 text-xs font-semibold px-3.5 py-1.5 rounded-lg">Manga (JP)</button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="loadingIndicator" class="hidden text-xs text-violet-400 animate-pulse">Memuat komik...</span>
+                    <span id="homeStatusText" class="text-xs text-slate-400">Update Chapter Sub Indo Terbaru</span>
+                </div>
+            </div>
+
+            <div id="latestComicsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-4"></div>
+
+            <div class="flex items-center justify-center gap-3 pt-4">
+                <button id="prevPageBtn" onclick="changePage(-1)" class="bg-[#161924] hover:bg-violet-600 disabled:opacity-40 text-xs px-4 py-2 rounded-lg border border-slate-800 transition">&larr; Prev</button>
+                <span id="pageIndicator" class="text-xs font-semibold text-slate-300">Halaman 1</span>
+                <button id="nextPageBtn" onclick="changePage(1)" class="bg-[#161924] hover:bg-violet-600 text-xs px-4 py-2 rounded-lg border border-slate-800 transition">Next &rarr;</button>
+            </div>
+        </section>
+
+        <!-- ==================== 2. VIEW BOOKMARK ==================== -->
+        <section id="view-bookmark" class="hidden space-y-5">
+            <div>
+                <h2 class="text-lg sm:text-xl font-bold border-l-4 border-violet-500 pl-3">Bookmark Saya</h2>
+                <p class="text-xs text-slate-400 pl-4 mt-0.5">Daftar komik yang kamu simpan.</p>
+            </div>
+            <div id="bookmarkGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
+        </section>
+
+        <!-- ==================== 3. VIEW KOMUNITAS ==================== -->
+        <section id="view-community" class="hidden max-w-3xl mx-auto space-y-6">
+            <div class="bg-[#131620] border border-slate-800 rounded-xl p-5">
+                <h2 class="text-lg font-bold text-white mb-1">Forum Komunitas Pembaca</h2>
+                <p class="text-xs text-slate-400 mb-4">Diskusi teori, rekomendasi manhwa/manga, atau request judul baru (+15 EXP per postingan).</p>
+                <form onsubmit="submitCommunityPost(event)" class="space-y-3">
+                    <input type="text" id="postTagInput" placeholder="Topik / Judul Komik (Opsional)" 
+                        class="w-full bg-[#1b1f2e] border border-slate-700/80 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500">
+                    <textarea id="postContentInput" rows="3" required placeholder="Tulis diskusi atau rekomendasimu di sini..." 
+                        class="w-full bg-[#1b1f2e] border border-slate-700/80 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"></textarea>
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="communityUserHint" class="text-[11px] text-slate-400">Posting sebagai Pengunjung</span>
+                        <button type="submit" class="bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition shrink-0">
+                            Kirim Postingan
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div id="communityFeed" class="space-y-4"></div>
+        </section>
+
+        <!-- ==================== 4. VIEW PROFIL & LEVEL SYSTEM ==================== -->
+        <section id="view-profile" class="hidden max-w-4xl mx-auto space-y-6">
+            <!-- Kartu Profil Utama -->
+            <div class="bg-[#131620] border border-slate-800 rounded-2xl p-6 relative overflow-hidden">
+                <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                    <img id="profileAvatar" src="" class="w-24 h-24 rounded-2xl object-cover border-2 border-violet-500 shadow-lg shadow-violet-600/20 shrink-0">
+                    
+                    <div class="flex-grow text-center sm:text-left space-y-2 w-full">
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                            <h2 id="profileDisplayName" class="text-xl sm:text-2xl font-extrabold text-white">Pembaca</h2>
+                            <span id="profileRoleBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-md border">Newbie Reader</span>
+                            <span id="profileGoogleBadge" class="hidden bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 text-[11px] font-semibold px-2 py-0.5 rounded">Akun Google</span>
+                        </div>
+
+                        <p id="profileSubtitle" class="text-xs text-slate-400">Baca chapter, komentar, dan aktif di komunitas untuk menaikkan Level & Role!</p>
+
+                        <!-- Progress Bar EXP & Level -->
+                        <div class="pt-2 space-y-1.5">
+                            <div class="flex items-center justify-between text-xs font-semibold">
+                                <span id="profileLevelText" class="text-violet-400">Level 1</span>
+                                <span id="profileExpText" class="text-slate-400">0 / 100 EXP</span>
+                            </div>
+                            <div class="w-full h-3 bg-[#1c2030] rounded-full overflow-hidden border border-slate-800">
+                                <div id="profileExpBar" class="h-full bg-gradient-to-r from-violet-600 to-indigo-500 transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Form Ganti Nama -->
+                        <form onsubmit="saveCustomNickname(event)" class="pt-3 flex flex-col sm:flex-row gap-2 max-w-md mx-auto sm:mx-0">
+                            <input type="text" id="nicknameInput" maxlength="24" required placeholder="Ganti nama tampilan..." 
+                                class="flex-grow bg-[#1b1f2e] border border-slate-700 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500">
+                            <button type="submit" class="bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition shrink-0">
+                                Simpan Nama
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistik Aktivitas -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                <div class="bg-[#131620] border border-slate-800 rounded-xl p-4 text-center">
+                    <p id="statChaptersRead" class="text-2xl font-extrabold text-violet-400">0</p>
+                    <p class="text-xs text-slate-400 mt-1">Chapter Dibaca</p>
+                </div>
+                <div class="bg-[#131620] border border-slate-800 rounded-xl p-4 text-center">
+                    <p id="statBookmarks" class="text-2xl font-extrabold text-sky-400">0</p>
+                    <p class="text-xs text-slate-400 mt-1">Bookmark</p>
+                </div>
+                <div class="bg-[#131620] border border-slate-800 rounded-xl p-4 text-center">
+                    <p id="statComments" class="text-2xl font-extrabold text-emerald-400">0</p>
+                    <p class="text-xs text-slate-400 mt-1">Komentar & Post</p>
+                </div>
+                <div class="bg-[#131620] border border-slate-800 rounded-xl p-4 text-center">
+                    <p id="statTotalExp" class="text-2xl font-extrabold text-amber-400">0</p>
+                    <p class="text-xs text-slate-400 mt-1">Total EXP</p>
+                </div>
+            </div>
+
+            <!-- Daftar Tingkatan Role -->
+            <div class="bg-[#131620] border border-slate-800 rounded-2xl p-5">
+                <h3 class="text-sm font-bold text-white mb-3">Tingkatan Role Pembaca</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div class="bg-[#191d2b] p-2.5 rounded-lg border border-slate-800 flex justify-between">
+                        <span class="text-slate-300 font-semibold">Newbie Reader</span>
+                        <span class="text-slate-500">Lv. 1–2</span>
+                    </div>
+                    <div class="bg-[#191d2b] p-2.5 rounded-lg border border-emerald-500/20 flex justify-between">
+                        <span class="text-emerald-400 font-semibold">E-Rank Hunter</span>
+                        <span class="text-slate-500">Lv. 3–5</span>
+                    </div>
+                    <div class="bg-[#191d2b] p-2.5 rounded-lg border border-sky-500/20 flex justify-between">
+                        <span class="text-sky-400 font-semibold">B-Rank Adventurer</span>
+                        <span class="text-slate-500">Lv. 6–9</span>
+                    </div>
+                    <div class="bg-[#191d2b] p-2.5 rounded-lg border border-violet-500/20 flex justify-between">
+                        <span class="text-violet-400 font-semibold">S-Rank Awakened</span>
+                        <span class="text-slate-500">Lv. 10–14</span>
+                    </div>
+                    <div class="bg-[#191d2b] p-2.5 rounded-lg border border-amber-500/20 flex justify-between">
+                        <span class="text-amber-400 font-semibold">Cultivation Master</span>
+                        <span class="text-slate-500">Lv. 15–24</span>
+                    </div>
+                    <div class="bg-[#191d2b] p-2.5 rounded-lg border border-rose-500/30 flex justify-between">
+                        <span class="text-rose-400 font-bold">Shadow Monarch</span>
+                        <span class="text-slate-500">Lv. 25+</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Riwayat Baca Terakhir -->
+            <div class="bg-[#131620] border border-slate-800 rounded-2xl p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-white">Riwayat Baca Terakhir</h3>
+                    <button onclick="clearReadHistory()" class="text-[11px] text-rose-400 hover:underline">Hapus Riwayat</button>
+                </div>
+                <div id="readHistoryList" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- ==================== 5. VIEW DETAIL KOMIK ==================== -->
+        <section id="view-detail" class="hidden space-y-6">
+            <button onclick="switchView('home')" class="text-xs text-violet-400 hover:underline flex items-center gap-1">
+                &larr; Kembali ke Beranda
+            </button>
+
+            <div id="comicDetailCard" class="bg-[#131620] border border-slate-800 rounded-2xl p-5 sm:p-6"></div>
+
+            <div class="bg-[#131620] border border-slate-800 rounded-2xl p-5">
+                <h3 class="text-base font-bold mb-3 border-b border-slate-800 pb-2">Daftar Chapter</h3>
+                <div id="chapterListContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-96 overflow-y-auto pr-1"></div>
+            </div>
+
+            <div class="bg-[#131620] border border-slate-800 rounded-2xl p-5 space-y-4">
+                <h3 class="text-base font-bold">Komentar Pembaca (<span id="detailCommentCount">0</span>)</h3>
+                <form onsubmit="submitComment(event, 'series')" class="flex gap-2">
+                    <input type="text" id="seriesCommentInput" required placeholder="Tulis komentar tentang komik ini (+15 EXP)..." 
+                        class="flex-grow bg-[#1b1f2e] border border-slate-700 rounded-lg px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-violet-500">
+                    <button type="submit" class="bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold px-4 py-2 rounded-lg shrink-0">
+                        Kirim
+                    </button>
+                </form>
+                <div id="seriesCommentsList" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- ==================== 6. VIEW READER CHAPTER ==================== -->
+        <section id="view-reader" class="hidden max-w-3xl mx-auto space-y-5">
+            <div class="bg-[#131620] border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <button id="readerBackBtn" class="text-xs text-violet-400 hover:underline mb-1 block">&larr; Detail Komik</button>
+                    <h2 id="readerTitle" class="text-sm sm:text-lg font-bold text-white">Memuat Chapter...</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="prevChapBtn" class="bg-[#1d2130] hover:bg-violet-600 disabled:opacity-40 text-xs px-3 py-2 rounded-lg transition">&larr; Prev</button>
+                    <select id="chapterSelect" onchange="jumpToChapter(this.value)" class="bg-[#1d2130] border border-slate-700 text-xs rounded-lg px-2.5 py-2 text-white max-w-[140px]"></select>
+                    <button id="nextChapBtn" class="bg-[#1d2130] hover:bg-violet-600 disabled:opacity-40 text-xs px-3 py-2 rounded-lg transition">Next &rarr;</button>
+                </div>
+            </div>
+
+            <!-- Area Gambar Long-Strip (Rapat Vertikal) -->
+            <div id="readerPagesContainer" class="flex flex-col items-center bg-black rounded-xl overflow-hidden shadow-2xl min-h-[300px] justify-center"></div>
+
+            <!-- Bar Aksi Bawah Chapter: Like & Navigasi -->
+            <div class="bg-[#131620] border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <button id="likeChapterBtn" onclick="toggleChapterLike()" class="flex items-center gap-2 bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/30 px-4 py-2 rounded-lg text-xs font-semibold transition">
+                    <span>♥</span> <span id="chapterLikeText">Suka Chapter Ini (0)</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <button id="prevChapBottomBtn" class="bg-[#1d2130] hover:bg-violet-600 disabled:opacity-40 text-xs px-3.5 py-2 rounded-lg transition">&larr; Prev</button>
+                    <button id="nextChapBottomBtn" class="bg-violet-600 hover:bg-violet-700 disabled:opacity-40 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition">Next &rarr;</button>
+                </div>
+            </div>
+
+            <!-- Komentar Khusus Chapter -->
+            <div class="bg-[#131620] border border-slate-800 rounded-xl p-5 space-y-4">
+                <h3 class="text-base font-bold">Diskusi Chapter (<span id="chapterCommentCount">0</span>)</h3>
+                <form onsubmit="submitComment(event, 'chapter')" class="flex gap-2">
+                    <input type="text" id="chapterCommentInput" required placeholder="Bahas adegan di chapter ini (+15 EXP)..." 
+                        class="flex-grow bg-[#1b1f2e] border border-slate-700 rounded-lg px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-violet-500">
+                    <button type="submit" class="bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold px-4 py-2 rounded-lg shrink-0">
+                        Kirim
+                    </button>
+                </form>
+                <div id="chapterCommentsList" class="space-y-3"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-[#12141d] border-t border-slate-800/80 py-5 text-center text-xs text-slate-500 mt-12">
+        DevilComic &bull; Platform Baca Manhwa, Manhua & Manga Sub Indo
+    </footer>
+
+    <!-- FIREBASE SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <script>
+        // =========================================================================
+        // 1. KONFIGURASI FIREBASE (Isi dengan Config Firebase Project kamu)
+        // =========================================================================
+        const firebaseConfig = {
+            apiKey: "",
+            authDomain: "",
+            projectId: "",
+            storageBucket: "",
+            messagingSenderId: "",
+            appId: ""
+        };
+
+        let useFirebase = false;
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+
+        if (firebaseConfig.apiKey && firebaseConfig.projectId) {
+            try {
+                firebase.initializeApp(firebaseConfig);
+                auth = firebase.auth();
+                db = firebase.firestore();
+                useFirebase = true;
+            } catch (e) {
+                console.warn("Firebase fallback ke mode lokal:", e);
+            }
+        }
+
+        // =========================================================================
+        // 2. STATE & HELPER PROFIL, LEVEL, EXP, ROLE
+        // =========================================================================
+        let activeTypeFilter = 'ALL';
+        let activeSearchQuery = '';
+        let currentPage = 1;
+        let currentComics = [];
+        let activeComic = null;
+        let activeChapter = null;
+
+        const fallbackCover = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='420' viewBox='0 0 300 420'%3E%3Crect fill='%23161924' width='300' height='420'/%3E%3Ctext fill='%237c3aed' font-family='sans-serif' font-size='18' font-weight='bold' x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle'%3EDEVILCOMIC%3C/text%3E%3C/svg%3E";
+
+        function getStore(key, fallback) {
+            try { return JSON.parse(localStorage.getItem(key)) || fallback; }
+            catch { return fallback; }
+        }
+        function setStore(key, val) {
+            localStorage.setItem(key, JSON.stringify(val));
+        }
+
+        function getAccountId() {
+            return currentUser ? currentUser.uid : 'guest';
+        }
+
+        function getUserProfileData() {
+            const key = `dc_profile_${getAccountId()}`;
+            const defaultName = currentUser ? currentUser.displayName : 'Pembaca Tamu';
+            const defaultAvatar = currentUser ? currentUser.photoURL : `https://ui-avatars.com/api/?name=${encodeURIComponent(defaultName)}&background=7c3aed&color=fff`;
+            return getStore(key, {
+                nickname: defaultName,
+                avatar: defaultAvatar,
+                exp: 0,
+                readChapterIds: [],
+                commentsCount: 0,
+                history: []
+            });
+        }
+
+        function saveUserProfileData(data) {
+            const key = `dc_profile_${getAccountId()}`;
+            setStore(key, data);
+            if (useFirebase && db && currentUser) {
+                db.collection('users').doc(currentUser.uid).set(data, { merge: true }).catch(() => {});
+            }
+        }
+
+        // Hitung Level & Role berdasarkan total EXP (100 EXP per Level)
+        function calculateLevelInfo(exp) {
+            const level = Math.floor(exp / 100) + 1;
+            const currentLevelExp = exp % 100;
+            const nextLevelExp = 100;
+            const progressPercent = Math.min(100, Math.round((currentLevelExp / nextLevelExp) * 100));
+
+            let role = 'Newbie Reader';
+            let badgeClass = 'bg-slate-800 text-slate-300 border-slate-700';
+
+            if (level >= 25) {
+                role = 'Shadow Monarch';
+                badgeClass = 'bg-rose-600/20 text-rose-400 border-rose-500/40';
+            } else if (level >= 15) {
+                role = 'Cultivation Master';
+                badgeClass = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+            } else if (level >= 10) {
+                role = 'S-Rank Awakened';
+                badgeClass = 'bg-violet-600/25 text-violet-300 border-violet-500/40';
+            } else if (level >= 6) {
+                role = 'B-Rank Adventurer';
+                badgeClass = 'bg-sky-600/20 text-sky-300 border-sky-500/40';
+            } else if (level >= 3) {
+                role = 'E-Rank Hunter';
+                badgeClass = 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40';
+            }
+
+            return { level, currentLevelExp, nextLevelExp, progressPercent, role, badgeClass };
+        }
+
+        function showExpToast(msg) {
+            const toast = document.getElementById('expToast');
+            document.getElementById('expToastText').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+        }
+
+        function grantExp(amount, reasonText) {
+            const profile = getUserProfileData();
+            const oldInfo = calculateLevelInfo(profile.exp);
+            profile.exp = (profile.exp || 0) + amount;
+            const newInfo = calculateLevelInfo(profile.exp);
+            saveUserProfileData(profile);
+            renderAuthUI();
+
+            if (newInfo.level > oldInfo.level) {
+                showExpToast(`LEVEL UP! Sekarang Lv.${newInfo.level} (${newInfo.role})`);
+            } else if (reasonText) {
+                showExpToast(`${reasonText} (+${amount} EXP)`);
+            }
+        }
+
+        function saveCustomNickname(e) {
+            e.preventDefault();
+            const newName = document.getElementById('nicknameInput').value.trim();
+            if (!newName) return;
+            const profile = getUserProfileData();
+            profile.nickname = newName;
+            if (!currentUser) {
+                profile.avatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(newName)}&background=7c3aed&color=fff`;
+            }
+            saveUserProfileData(profile);
+            renderAuthUI();
+            renderProfileView();
+            showExpToast(`Nama berhasil diubah menjadi "${newName}"`);
+        }
+
+        function renderProfileView() {
+            const profile = getUserProfileData();
+            const info = calculateLevelInfo(profile.exp || 0);
+            const bookmarks = getBookmarkList();
+
+            document.getElementById('profileAvatar').src = profile.avatar;
+            document.getElementById('profileDisplayName').textContent = profile.nickname;
+            document.getElementById('nicknameInput').value = profile.nickname;
+
+            const roleBadge = document.getElementById('profileRoleBadge');
+            roleBadge.textContent = info.role;
+            roleBadge.className = `text-xs font-bold px-2.5 py-0.5 rounded-md border ${info.badgeClass}`;
+
+            const googleBadge = document.getElementById('profileGoogleBadge');
+            if (currentUser) googleBadge.classList.remove('hidden');
+            else googleBadge.classList.add('hidden');
+
+            document.getElementById('profileLevelText').textContent = `Level ${info.level} • ${info.role}`;
+            document.getElementById('profileExpText').textContent = `${info.currentLevelExp} / ${info.nextLevelExp} EXP`;
+            document.getElementById('profileExpBar').style.width = `${info.progressPercent}%`;
+
+            document.getElementById('statChaptersRead').textContent = (profile.readChapterIds || []).length;
+            document.getElementById('statBookmarks').textContent = bookmarks.length;
+            document.getElementById('statComments').textContent = profile.commentsCount || 0;
+            document.getElementById('statTotalExp').textContent = profile.exp || 0;
+
+            const historyList = document.getElementById('readHistoryList');
+            const history = profile.history || [];
+            if (history.length === 0) {
+                historyList.innerHTML = '<p class="text-xs text-slate-500">Belum ada riwayat chapter yang dibaca.</p>';
+            } else {
+                historyList.innerHTML = history.map(h => `
+                    <div onclick="openReader('${h.comicId}', '${h.chapterId}')" class="flex items-center justify-between bg-[#191d2b] hover:bg-violet-600/20 border border-slate-800 p-3 rounded-xl cursor-pointer transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img src="${h.cover || fallbackCover}" onerror="this.src='${fallbackCover}'" class="w-10 h-14 object-cover rounded-md shrink-0">
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm font-bold text-white truncate">${h.comicTitle}</p>
+                                <p class="text-[11px] text-violet-400 truncate">${h.chapterTitle}</p>
+                            </div>
+                        </div>
+                        <span class="text-[10px] text-slate-500 shrink-0 ml-2">${h.time}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function clearReadHistory() {
+            const profile = getUserProfileData();
+            profile.history = [];
+            saveUserProfileData(profile);
+            renderProfileView();
+        }
+
+        // =========================================================================
+        // 3. LOGIN GOOGLE & AUTH
+        // =========================================================================
+        if (useFirebase && auth) {
+            auth.onAuthStateChanged(user => {
+                currentUser = user;
+                renderAuthUI();
+                updateBookmarkBadge();
+            });
+        } else {
+            currentUser = getStore('dc_demo_user', null);
+            renderAuthUI();
+            updateBookmarkBadge();
+        }
+
+        async function loginWithGoogle() {
+            if (useFirebase && auth) {
+                const provider = new firebase.auth.GoogleAuthProvider();
+                try {
+                    await auth.signInWithPopup(provider);
+                } catch (err) {
+                    alert("Gagal Login Google: " + err.message);
+                }
+            } else {
+                const name = prompt("Mode Demo Lokal (Isi firebaseConfig untuk Google Login asli).\nMasukkan nama tampilan akun Google kamu:", "Revan Deimos");
+                if (!name) return;
+                currentUser = {
+                    uid: "demo_" + name.toLowerCase().replace(/\s+/g, "_"),
+                    displayName: name,
+                    photoURL: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=7c3aed&color=fff`
+                };
+                setStore('dc_demo_user', currentUser);
+                renderAuthUI();
+                updateBookmarkBadge();
+            }
+        }
+
+        async function logoutGoogle() {
+            if (useFirebase && auth) {
+                await auth.signOut();
+            } else {
+                localStorage.removeItem('dc_demo_user');
+                currentUser = null;
+                renderAuthUI();
+                updateBookmarkBadge();
+            }
+        }
+
+        function renderAuthUI() {
+            const area = document.getElementById('authArea');
+            const hint = document.getElementById('communityUserHint');
+            const profile = getUserProfileData();
+            const info = calculateLevelInfo(profile.exp || 0);
+
+            if (currentUser) {
+                area.innerHTML = `
+                    <div class="flex items-center gap-2 bg-[#1a1d29] border border-slate-700/80 pl-2 pr-2.5 py-1 rounded-lg">
+                        <button onclick="switchView('profile')" class="flex items-center gap-2 text-left">
+                            <img src="${profile.avatar}" class="w-6 h-6 rounded-full object-cover">
+                            <div class="hidden sm:block leading-tight">
+                                <p class="text-[11px] font-bold text-slate-200 max-w-[90px] truncate">${profile.nickname}</p>
+                                <p class="text-[9px] text-violet-400 font-semibold">Lv.${info.level} • ${info.role}</p>
+                            </div>
+                        </button>
+                        <button onclick="logoutGoogle()" class="text-[10px] text-rose-400 hover:underline ml-1">Keluar</button>
+                    </div>
+                `;
+                if (hint) hint.textContent = `Posting sebagai ${profile.nickname} (Lv.${info.level} ${info.role})`;
+            } else {
+                area.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <button onclick="switchView('profile')" class="hidden sm:flex items-center gap-1.5 bg-[#1a1d29] border border-slate-700 px-2.5 py-1.5 rounded-lg text-[11px] text-slate-300 hover:border-violet-500">
+                            <span>${profile.nickname}</span>
+                            <span class="text-violet-400 font-bold">Lv.${info.level}</span>
+                        </button>
+                        <button onclick="loginWithGoogle()" class="flex items-center gap-1.5 bg-white hover:bg-slate-200 text-slate-900 font-semibold text-xs px-3 py-2 rounded-lg transition shadow">
+                            <span class="font-black text-indigo-600">G</span> <span>Login Google</span>
+                        </button>
+                    </div>
+                `;
+                if (hint) hint.textContent = `Posting sebagai ${profile.nickname} (Lv.${info.level} ${info.role})`;
+            }
+        }
+
+        // =========================================================================
+        // 4. NAVIGASI VIEW & FETCH API KOMIK
+        // =========================================================================
+        function switchView(viewName) {
+            ['home', 'bookmark', 'community', 'profile', 'detail', 'reader'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+                const navBtn = document.getElementById(`nav-${v}`);
+                if (navBtn) {
+                    navBtn.classList.remove('text-violet-400', 'font-semibold');
+                    navBtn.classList.add('text-slate-300');
+                }
+            });
+
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+            const activeNav = document.getElementById(`nav-${viewName}`);
+            if (activeNav) {
+                activeNav.classList.add('text-violet-400', 'font-semibold');
+                activeNav.classList.remove('text-slate-300');
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (viewName === 'bookmark') renderBookmarks();
+            if (viewName === 'community') renderCommunityFeed();
+            if (viewName === 'profile') renderProfileView();
+        }
+
+        function getTypeBadgeColor(type) {
+            if (type === 'Manhwa') return 'bg-sky-600/95 text-white';
+            if (type === 'Manhua') return 'bg-rose-600/95 text-white';
+            return 'bg-amber-600/95 text-white';
+        }
+
+        async function loadComics() {
+            const loader = document.getElementById('loadingIndicator');
+            const grid = document.getElementById('latestComicsGrid');
+            loader.classList.remove('hidden');
+
+            try {
+                let url = `/api/comic?action=list&page=${currentPage}`;
+                if (activeTypeFilter !== 'ALL') url += `&type=${encodeURIComponent(activeTypeFilter)}`;
+                if (activeSearchQuery) url += `&q=${encodeURIComponent(activeSearchQuery)}`;
+
+                const res = await fetch(url);
+                const json = await res.json();
+                loader.classList.add('hidden');
+
+                if (json.status !== 'ok') {
+                    grid.innerHTML = `<p class="col-span-full text-center text-rose-400 py-10">Gagal memuat komik: ${json.message || 'Server error'}</p>`;
+                    return;
+                }
+
+                currentComics = json.data || [];
+                renderHomeGrid();
+            } catch (err) {
+                loader.classList.add('hidden');
+                grid.innerHTML = `<p class="col-span-full text-center text-rose-400 py-10">Koneksi API gagal: ${err.message}</p>`;
+            }
+        }
+
+        function renderHomeGrid() {
+            const grid = document.getElementById('latestComicsGrid');
+            const hero = document.getElementById('heroBanner');
+            document.getElementById('pageIndicator').textContent = `Halaman ${currentPage}`;
+            document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+
+            if (currentComics.length === 0) {
+                hero.classList.add('hidden');
+                grid.innerHTML = '<p class="col-span-full text-center text-slate-400 py-10">Tidak ada komik ditemukan.</p>';
+                return;
+            }
+
+            if (currentPage === 1 && !activeSearchQuery) {
+                const feat = currentComics[0];
+                hero.classList.remove('hidden');
+                hero.classList.add('flex');
+                hero.innerHTML = `
+                    <img src="${feat.cover || fallbackCover}" onerror="this.src='${fallbackCover}'" class="w-32 sm:w-40 aspect-[3/4] object-cover rounded-xl shadow-2xl border border-slate-700/70 shrink-0">
+                    <div class="space-y-3 text-center md:text-left">
+                        <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs">
+                            <span class="bg-violet-600 text-white font-bold px-2.5 py-0.5 rounded">SPOTLIGHT</span>
+                            <span class="${getTypeBadgeColor(feat.type)} px-2.5 py-0.5 rounded font-semibold">${feat.type}</span>
+                            <span class="text-emerald-400 font-semibold">${feat.status}</span>
+                        </div>
+                        <h1 class="text-xl sm:text-3xl font-extrabold text-white line-clamp-2">${feat.title}</h1>
+                        <p class="text-xs sm:text-sm text-slate-400 line-clamp-2 max-w-2xl">${feat.synopsis}</p>
+                        <div class="pt-1 flex flex-wrap justify-center md:justify-start gap-2.5">
+                            <button onclick="openComicDetail('${feat.id}')" class="bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-lg transition shadow-lg shadow-violet-600/25">
+                                Baca Komik
+                            </button>
+                            <button onclick="toggleBookmarkObj('${feat.id}')" class="bg-[#1e2230] hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg border border-slate-700 transition">
+                                ${isBookmarked(feat.id) ? '✓ Tersimpan' : '+ Bookmark'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                hero.classList.add('hidden');
+                hero.classList.remove('flex');
+            }
+
+            grid.innerHTML = currentComics.map(comic => `
+                <div onclick="openComicDetail('${comic.id}')" class="bg-[#131620] border border-slate-800/90 hover:border-violet-500/60 rounded-xl overflow-hidden cursor-pointer card-zoom transition flex flex-col">
+                    <div class="relative aspect-[3/4] bg-slate-900 overflow-hidden">
+                        <img src="${comic.cover || fallbackCover}" loading="lazy" onerror="this.src='${fallbackCover}'" class="w-full h-full object-cover transition duration-300">
+                        <span class="absolute top-2 left-2 ${getTypeBadgeColor(comic.type)} text-[10px] font-bold px-2 py-0.5 rounded shadow">
+                            ${comic.type}
+                        </span>
+                        ${comic.lastChapter ? `<span class="absolute bottom-2 left-2 bg-black/80 text-violet-300 text-[10px] font-semibold px-2 py-0.5 rounded border border-violet-500/30">Ch. ${comic.lastChapter}</span>` : ''}
+                    </div>
+                    <div class="p-3 flex-grow flex flex-col justify-between gap-2">
+                        <h3 class="text-xs sm:text-sm font-bold text-slate-100 hover:text-violet-400 line-clamp-2 transition">${comic.title}</h3>
+                        <div class="flex items-center justify-between text-[10px] text-slate-400">
+                            <span class="${comic.status === 'Completed' ? 'text-sky-400' : 'text-emerald-400'} font-medium">${comic.status}</span>
+                            <span class="truncate max-w-[90px]">${comic.genres[0] || comic.type}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterType(type) {
+            activeTypeFilter = type;
+            currentPage = 1;
+            document.querySelectorAll('.type-btn').forEach(btn => {
+                btn.classList.remove('bg-violet-600', 'text-white');
+                btn.classList.add('bg-[#161924]', 'text-slate-300');
+            });
+            const activeBtn = document.getElementById(`type-${type}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-violet-600', 'text-white');
+                activeBtn.classList.remove('bg-[#161924]', 'text-slate-300');
+            }
+            loadComics();
+        }
+
+        function submitSearch(e) {
+            e.preventDefault();
+            const dVal = document.getElementById('desktopSearch').value.trim();
+            const mVal = document.getElementById('mobileSearch').value.trim();
+            activeSearchQuery = dVal || mVal;
+            currentPage = 1;
+            switchView('home');
+            document.getElementById('homeStatusText').textContent = activeSearchQuery
+                ? `Hasil pencarian: "${activeSearchQuery}"`
+                : 'Update Chapter Sub Indo Terbaru';
+            loadComics();
+        }
+
+        function changePage(delta) {
+            if (currentPage + delta < 1) return;
+            currentPage += delta;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            loadComics();
+        }
+
+        // =========================================================================
+        // 5. DETAIL KOMIK & DAFTAR CHAPTER
+        // =========================================================================
+        async function openComicDetail(comicId) {
+            switchView('detail');
+            const detailCard = document.getElementById('comicDetailCard');
+            const chapContainer = document.getElementById('chapterListContainer');
+            detailCard.innerHTML = '<p class="text-sm text-violet-400 animate-pulse">Memuat detail komik & daftar chapter...</p>';
+            chapContainer.innerHTML = '';
+
+            try {
+                const res = await fetch(`/api/comic?action=detail&id=${encodeURIComponent(comicId)}`);
+                const json = await res.json();
+                if (json.status !== 'ok') {
+                    detailCard.innerHTML = `<p class="text-rose-400 text-sm">Gagal memuat detail: ${json.message}</p>`;
+                    return;
+                }
+
+                activeComic = json.data;
+                const saved = isBookmarked(activeComic.id);
+                const likes = getLikesCount(`series_${activeComic.id}`);
+
+                detailCard.innerHTML = `
+                    <div class="flex flex-col md:flex-row gap-6">
+                        <img src="${activeComic.cover || fallbackCover}" onerror="this.src='${fallbackCover}'" class="w-40 sm:w-48 aspect-[3/4] object-cover rounded-xl shadow-xl mx-auto md:mx-0 shrink-0">
+                        <div class="flex-grow space-y-3">
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                <span class="${getTypeBadgeColor(activeComic.type)} px-2.5 py-0.5 rounded font-bold">${activeComic.type}</span>
+                                <span class="bg-slate-800 px-2.5 py-0.5 rounded text-emerald-400 font-semibold">${activeComic.status}</span>
+                            </div>
+                            <h1 class="text-xl sm:text-2xl font-extrabold text-white">${activeComic.title}</h1>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${(activeComic.genres || []).map(g => `<span class="bg-[#1b1f2e] text-slate-300 text-[11px] px-2.5 py-1 rounded-md border border-slate-800">${g}</span>`).join('')}
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-h-36 overflow-y-auto">${activeComic.synopsis}</p>
+                            <div class="pt-2 flex flex-wrap gap-2.5">
+                                ${activeComic.chapters.length > 0 ? `
+                                    <button onclick="openReader('${activeComic.id}', '${activeComic.chapters[activeComic.chapters.length - 1].id}')" class="bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition">
+                                        Baca Ch. Awal
+                                    </button>
+                                    <button onclick="openReader('${activeComic.id}', '${activeComic.chapters[0].id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition">
+                                        Baca Terbaru (${activeComic.chapters[0].title})
+                                    </button>
+                                ` : ''}
+                                <button onclick="toggleBookmarkObj('${activeComic.id}')" class="bg-[#1e2230] hover:bg-slate-700 border border-slate-700 text-xs font-semibold px-4 py-2.5 rounded-lg transition">
+                                    ${saved ? '✓ Di-Bookmark' : '+ Simpan Bookmark'}
+                                </button>
+                                <button onclick="toggleSeriesLike()" class="bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/30 text-xs font-semibold px-4 py-2.5 rounded-lg transition">
+                                    ♥ Suka (${likes})
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                if (activeComic.chapters.length === 0) {
+                    chapContainer.innerHTML = '<p class="text-xs text-slate-400">Belum ada chapter tersedia.</p>';
+                } else {
+                    chapContainer.innerHTML = activeComic.chapters.map(ch => `
+                        <button onclick="openReader('${activeComic.id}', '${ch.id}')" class="flex items-center justify-between bg-[#191d2b] hover:bg-violet-600/20 border border-slate-800 hover:border-violet-500/50 p-3 rounded-lg text-left transition group">
+                            <div class="min-w-0 pr-2">
+                                <p class="text-xs font-semibold text-slate-200 group-hover:text-violet-300 truncate">${ch.title}</p>
+                                <p class="text-[10px] text-slate-500 mt-0.5">${ch.group} &bull; ${ch.date}</p>
+                            </div>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${ch.lang === 'ID' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'} shrink-0">
+                                ${ch.lang}
+                            </span>
+                        </button>
+                    `).join('');
+                }
+
+                renderComments('series', activeComic.id);
+            } catch (err) {
+                detailCard.innerHTML = `<p class="text-rose-400 text-sm">Error: ${err.message}</p>`;
+            }
+        }
+
+        // =========================================================================
+        // 6. READER VERTIKAL + TAMBAH EXP & RIWAYAT BACA
+        // =========================================================================
+        async function openReader(comicId, chapterId) {
+            if (!activeComic || activeComic.id !== comicId) {
+                await openComicDetail(comicId);
+            }
+            switchView('reader');
+
+            const chapters = activeComic?.chapters || [];
+            const idx = chapters.findIndex(c => c.id === chapterId);
+            activeChapter = chapters[idx] || { id: chapterId, title: 'Chapter' };
+
+            document.getElementById('readerTitle').textContent = `${activeComic.title} - ${activeChapter.title}`;
+            document.getElementById('readerBackBtn').onclick = () => openComicDetail(activeComic.id);
+
+            // Catat Riwayat Baca & Tambah +25 EXP jika chapter baru dibaca
+            const profile = getUserProfileData();
+            profile.readChapterIds = profile.readChapterIds || [];
+            profile.history = (profile.history || []).filter(h => h.comicId !== activeComic.id);
+            profile.history.unshift({
+                comicId: activeComic.id,
+                comicTitle: activeComic.title,
+                chapterId: activeChapter.id,
+                chapterTitle: activeChapter.title,
+                cover: activeComic.cover,
+                time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+            });
+            if (profile.history.length > 20) profile.history.pop();
+
+            const isFirstRead = !profile.readChapterIds.includes(chapterId);
+            if (isFirstRead) {
+                profile.readChapterIds.push(chapterId);
+            }
+            saveUserProfileData(profile);
+            if (isFirstRead) {
+                grantExp(25, `Membaca ${activeChapter.title}`);
+            }
+
+            const select = document.getElementById('chapterSelect');
+            select.innerHTML = chapters.map(c => `<option value="${c.id}" ${c.id === chapterId ? 'selected' : ''}>${c.title}</option>`).join('');
+
+            const prevChap = chapters[idx + 1];
+            const nextChap = chapters[idx - 1];
+
+            ['prevChapBtn', 'prevChapBottomBtn'].forEach(btnId => {
+                const btn = document.getElementById(btnId);
+                btn.disabled = !prevChap;
+                btn.onclick = () => prevChap && openReader(activeComic.id, prevChap.id);
+            });
+            ['nextChapBtn', 'nextChapBottomBtn'].forEach(btnId => {
+                const btn = document.getElementById(btnId);
+                btn.disabled = !nextChap;
+                btn.onclick = () => nextChap && openReader(activeComic.id, nextChap.id);
+            });
+
+            updateChapterLikeUI();
+            renderComments('chapter', chapterId);
+
+            const container = document.getElementById('readerPagesContainer');
+            container.innerHTML = '<p class="text-sm text-violet-400 py-16 animate-pulse">Memuat halaman komik...</p>';
+
+            try {
+                const res = await fetch(`/api/comic?action=chapter&id=${encodeURIComponent(chapterId)}`);
+                const json = await res.json();
+                const pages = json.pages || [];
+
+                if (pages.length === 0) {
+                    container.innerHTML = '<p class="text-sm text-rose-400 py-16">Halaman tidak tersedia atau chapter eksternal.</p>';
+                    return;
+                }
+
+                container.innerHTML = pages.map((src, i) => `
+                    <img src="${src}" alt="Halaman ${i + 1}" loading="lazy" class="w-full max-w-2xl block select-none">
+                `).join('');
+            } catch (err) {
+                container.innerHTML = `<p class="text-sm text-rose-400 py-16">Gagal memuat gambar: ${err.message}</p>`;
+            }
+        }
+
+        function jumpToChapter(chapId) {
+            if (activeComic && chapId) openReader(activeComic.id, chapId);
+        }
+
+        // =========================================================================
+        // 7. BOOKMARK, LIKE, KOMENTAR & KOMUNITAS
+        // =========================================================================
+        function getBookmarkList() {
+            const key = currentUser ? `dc_bm_${currentUser.uid}` : 'dc_bm_guest';
+            return getStore(key, []);
+        }
+
+        function isBookmarked(id) {
+            return getBookmarkList().some(b => b.id === id);
+        }
+
+        function toggleBookmarkObj(id) {
+            const item = (activeComic && activeComic.id === id) ? activeComic : currentComics.find(c => c.id === id);
+            if (!item) return;
+            const key = currentUser ? `dc_bm_${currentUser.uid}` : 'dc_bm_guest';
+            let list = getBookmarkList();
+            if (list.some(b => b.id === id)) {
+                list = list.filter(b => b.id !== id);
+            } else {
+                list.unshift({ id: item.id, title: item.title, type: item.type, cover: item.cover, status: item.status });
+                grantExp(10, 'Menyimpan Bookmark');
+            }
+            setStore(key, list);
+            updateBookmarkBadge();
+            if (!document.getElementById('view-home').classList.contains('hidden')) renderHomeGrid();
+            if (!document.getElementById('view-detail').classList.contains('hidden')) openComicDetail(id);
+        }
+
+        function updateBookmarkBadge() {
+            document.getElementById('bookmarkCountBadge').textContent = getBookmarkList().length;
+        }
+
+        function renderBookmarks() {
+            const list = getBookmarkList();
+            const grid = document.getElementById('bookmarkGrid');
+            if (list.length === 0) {
+                grid.innerHTML = '<p class="col-span-full text-center text-slate-400 py-12 text-sm">Belum ada komik yang di-bookmark.</p>';
+                return;
+            }
+            grid.innerHTML = list.map(comic => `
+                <div onclick="openComicDetail('${comic.id}')" class="bg-[#131620] border border-slate-800 rounded-xl overflow-hidden cursor-pointer card-zoom">
+                    <div class="relative aspect-[3/4] bg-slate-900">
+                        <img src="${comic.cover || fallbackCover}" onerror="this.src='${fallbackCover}'" class="w-full h-full object-cover transition duration-300">
+                        <span class="absolute top-2 left-2 ${getTypeBadgeColor(comic.type)} text-[10px] font-bold px-2 py-0.5 rounded">${comic.type}</span>
+                    </div>
+                    <div class="p-3">
+                        <h3 class="text-xs sm:text-sm font-bold text-white line-clamp-2">${comic.title}</h3>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getLikesCount(targetKey) {
+            const likesMap = getStore('dc_likes', {});
+            return likesMap[targetKey] || 0;
+        }
+
+        function toggleSeriesLike() {
+            if (!activeComic) return;
+            const likesMap = getStore('dc_likes', {});
+            const key = `series_${activeComic.id}`;
+            likesMap[key] = (likesMap[key] || 0) + 1;
+            setStore('dc_likes', likesMap);
+            openComicDetail(activeComic.id);
+        }
+
+        function toggleChapterLike() {
+            if (!activeChapter) return;
+            const likesMap = getStore('dc_likes', {});
+            const key = `chap_${activeChapter.id}`;
+            likesMap[key] = (likesMap[key] || 0) + 1;
+            setStore('dc_likes', likesMap);
+            updateChapterLikeUI();
+        }
+
+        function updateChapterLikeUI() {
+            if (!activeChapter) return;
+            const count = getLikesCount(`chap_${activeChapter.id}`);
+            document.getElementById('chapterLikeText').textContent = `Suka Chapter Ini (${count})`;
+        }
+
+        function submitComment(e, scope) {
+            e.preventDefault();
+            const inputId = scope === 'series' ? 'seriesCommentInput' : 'chapterCommentInput';
+            const targetId = scope === 'series' ? activeComic?.id : activeChapter?.id;
+            const text = document.getElementById(inputId).value.trim();
+            if (!text || !targetId) return;
+
+            const profile = getUserProfileData();
+            const info = calculateLevelInfo(profile.exp || 0);
+            profile.commentsCount = (profile.commentsCount || 0) + 1;
+            saveUserProfileData(profile);
+
+            const allComments = getStore('dc_comments', {});
+            const key = `${scope}_${targetId}`;
+            allComments[key] = allComments[key] || [];
+            allComments[key].unshift({
+                author: profile.nickname,
+                role: info.role,
+                badgeClass: info.badgeClass,
+                avatar: profile.avatar,
+                text,
+                time: new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })
+            });
+            setStore('dc_comments', allComments);
+            document.getElementById(inputId).value = '';
+            renderComments(scope, targetId);
+            grantExp(15, 'Mengirim Komentar');
+        }
+
+        function renderComments(scope, targetId) {
+            const allComments = getStore('dc_comments', {});
+            const list = allComments[`${scope}_${targetId}`] || [];
+            const countEl = document.getElementById(scope === 'series' ? 'detailCommentCount' : 'chapterCommentCount');
+            const listEl = document.getElementById(scope === 'series' ? 'seriesCommentsList' : 'chapterCommentsList');
+
+            countEl.textContent = list.length;
+            if (list.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-slate-500">Belum ada komentar. Jadilah yang pertama berkomentar!</p>';
+                return;
+            }
+
+            listEl.innerHTML = list.map(c => `
+                <div class="flex gap-3 bg-[#191d2b] p-3 rounded-xl border border-slate-800/80">
+                    <img src="${c.avatar}" class="w-8 h-8 rounded-full shrink-0">
+                    <div class="min-w-0 flex-grow">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-bold text-white">${c.author}</span>
+                                ${c.role ? `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded border ${c.badgeClass || 'bg-slate-800 text-slate-300 border-slate-700'}">${c.role}</span>` : ''}
+                            </div>
+                            <span class="text-[10px] text-slate-500">${c.time}</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-200 mt-1 break-words">${c.text}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function submitCommunityPost(e) {
+            e.preventDefault();
+            const tag = document.getElementById('postTagInput').value.trim();
+            const content = document.getElementById('postContentInput').value.trim();
+            if (!content) return;
+
+            const profile = getUserProfileData();
+            const info = calculateLevelInfo(profile.exp || 0);
+            profile.commentsCount = (profile.commentsCount || 0) + 1;
+            saveUserProfileData(profile);
+
+            const posts = getStore('dc_community_posts', []);
+            posts.unshift({
+                id: Date.now(),
+                author: profile.nickname,
+                role: info.role,
+                badgeClass: info.badgeClass,
+                avatar: profile.avatar,
+                verified: !!currentUser,
+                tag,
+                content,
+                likes: 0,
+                time: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+            });
+            setStore('dc_community_posts', posts);
+            document.getElementById('postTagInput').value = '';
+            document.getElementById('postContentInput').value = '';
+            renderCommunityFeed();
+            grantExp(15, 'Posting di Komunitas');
+        }
+
+        function likeCommunityPost(postId) {
+            const posts = getStore('dc_community_posts', []);
+            const target = posts.find(p => p.id === postId);
+            if (target) {
+                target.likes = (target.likes || 0) + 1;
+                setStore('dc_community_posts', posts);
+                renderCommunityFeed();
+            }
+        }
+
+        function renderCommunityFeed() {
+            const posts = getStore('dc_community_posts', [
+                {
+                    id: 1,
+                    author: 'Admin DevilComic',
+                    role: 'Shadow Monarch',
+                    badgeClass: 'bg-rose-600/20 text-rose-400 border-rose-500/40',
+                    avatar: 'https://ui-avatars.com/api/?name=Admin&background=7c3aed&color=fff',
+                    verified: true,
+                    tag: 'Selamat Datang',
+                    content: 'Selamat datang di Komunitas DevilComic! Rajin baca chapter dan berdiskusi untuk menaikkan Level & Role kamu.',
+                    likes: 12,
+                    time: 'Hari ini'
+                }
+            ]);
+
+            document.getElementById('communityFeed').innerHTML = posts.map(p => `
+                <div class="bg-[#131620] border border-slate-800 rounded-xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <img src="${p.avatar}" class="w-8 h-8 rounded-full">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-xs font-bold text-white">${p.author}</span>
+                                    ${p.role ? `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded border ${p.badgeClass || 'bg-violet-600/20 text-violet-300 border-violet-500/30'}">${p.role}</span>` : ''}
+                                </div>
+                                <span class="text-[10px] text-slate-500">${p.time}</span>
+                            </div>
+                        </div>
+                        ${p.tag ? `<span class="bg-[#1c2030] text-violet-400 text-[10px] font-semibold px-2.5 py-1 rounded-md border border-slate-800 shrink-0"># ${p.tag}</span>` : ''}
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-line">${p.content}</p>
+                    <div class="pt-1">
+                        <button onclick="likeCommunityPost(${p.id})" class="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1">
+                            ♥ Suka (${p.likes || 0})
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Muat beranda saat pertama dibuka
+        loadComics();
+    </script>
+</body>
+</html>
