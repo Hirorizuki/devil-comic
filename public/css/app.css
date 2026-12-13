@@ -84,15 +84,26 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
+@keyframes dcShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
   }
 }
 
-.spinner {
-  border: 2.5px solid rgba(255, 255, 255, 0.18);
-  border-top-color: #f43f5e;
-  border-radius: 50%;
-  animation: spin 0.75s linear infinite;
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: dcShimmer 1.3s ease-in-out infinite;
+}
+
+body.theme-dim {
+  background-color: #13131a !important;
 }
