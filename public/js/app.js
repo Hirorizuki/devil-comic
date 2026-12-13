@@ -383,7 +383,7 @@ function renderPustaka() {
 function renderKomunitasHub() {
   return (
     '<div class="p-4 space-y-4">' +
-    '<div class="flex items-center justify-between"><h1 class="text-xl font-extrabold">Komunitas</h1><button onclick="openStickerModal(\'chat\')" class="px-3 py-1.5 rounded-xl bg-[#191923] border border-white/10 text-xs font-bold text-rose-400">🎭 Stiker & Buat</button></div>' +
+    '<div class="flex items-center justify-between"><h1 class="text-xl font-extrabold">Komunitas</h1><button onclick="openStickerModal(\'chat\')" class="px-3 py-1.5 rounded-xl bg-[#191923] border border-white/10 text-xs font-bold text-rose-400">🎭 Stiker</button></div>' +
     '<div class="grid grid-cols-2 gap-1.5 bg-[#14141c] p-1 rounded-2xl border border-white/[0.07]">' +
     '<button onclick="state.komunitasSubTab=\'chat\'; render()" class="py-2 rounded-xl text-xs font-bold ' + (state.komunitasSubTab === 'chat' ? 'bg-[#252532] text-white' : 'text-neutral-400') + '">Chat</button>' +
     '<button onclick="state.komunitasSubTab=\'forum\'; render()" class="py-2 rounded-xl text-xs font-bold ' + (state.komunitasSubTab === 'forum' ? 'bg-rose-600 text-white' : 'text-neutral-400') + '">Forum</button>' +
@@ -479,10 +479,14 @@ function sendChatMessage(e) {
 
 function renderProfil() {
   const expInfo = getExpLevelInfo(state.user.exp);
+  const displayName = state.auth && state.auth.isLoggedIn ? state.user.name : 'Tamu';
+  const displayHandle = state.auth && state.auth.isLoggedIn ? state.user.username : '@guest';
+
   return (
     '<div class="p-4 space-y-4">' +
-    '<div class="flex items-center gap-3"><img src="' + state.user.avatar + '" class="w-16 h-16 rounded-full border-2 border-rose-500" /><div><h2 class="text-lg font-extrabold text-white">' + state.user.name + '</h2><p class="text-xs text-neutral-400">' + state.user.username + '</p><p class="text-xs font-bold text-rose-400 mt-0.5">Lv. ' + expInfo.level + ' • ' + expInfo.title + '</p></div></div>' +
+    '<div class="flex items-center gap-3"><img src="' + state.user.avatar + '" class="w-16 h-16 rounded-full border-2 border-rose-500" /><div><h2 class="text-lg font-extrabold text-white">' + displayName + '</h2><p class="text-xs text-neutral-400">' + displayHandle + '</p><p class="text-xs font-bold text-rose-400 mt-0.5">Lv. ' + expInfo.level + ' • ' + expInfo.title + '</p></div></div>' +
     '<div class="bg-[#14141c] border border-white/10 rounded-2xl p-3.5 space-y-2"><div class="flex justify-between text-xs"><span class="font-bold text-white">⚡ Total EXP</span><span class="font-extrabold text-rose-400">' + state.user.exp.toLocaleString('id-ID') + ' EXP</span></div><div class="w-full h-2.5 bg-[#0b0b0f] rounded-full overflow-hidden"><div class="h-full bg-rose-600" style="width:' + expInfo.percent + '%"></div></div></div>' +
+    renderAuthStatusCard() +
     '<button onclick="switchTab(\'pengaturan\')" class="w-full py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold text-white">⚙️ Pengaturan Profil</button>' +
     '</div>'
   );
@@ -504,6 +508,7 @@ function handleUploadWithLoading(event) {
   const reader = new FileReader();
   reader.onload = function (e) {
     state.user.avatar = e.target.result;
+    saveAuthSession();
     const hdr = document.getElementById('headerAvatarImg');
     if (hdr) hdr.src = e.target.result;
     showToast('✓ Foto profil diperbarui');
@@ -644,6 +649,10 @@ function showToast(msg) {
   window._toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 2400);
 }
 
+const hdrAvatar = document.getElementById('headerAvatarImg');
+if (hdrAvatar && state.user && state.user.avatar) {
+  hdrAvatar.src = state.user.avatar;
+}
 updateHeaderExpBadge();
 updateBottomNav();
 loadComicsFromApi({ type: 'ALL', page: 1 });
