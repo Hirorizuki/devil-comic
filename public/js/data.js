@@ -1,5 +1,6 @@
 const GOOGLE_CLIENT_ID = '';
 const ADMIN_PASSCODE = 'deviladmin';
+const COMMUNITY_API_URL = '/api/community';
 
 const savedAuth = JSON.parse(localStorage.getItem('dc_auth_session') || 'null');
 
@@ -25,9 +26,11 @@ const state = {
   loadingReader: false,
   readerFitWidth: true,
   readerGap: false,
-  autoScrollSpeed: 0, // 0 = off, 1 = pelan, 2 = sedang, 3 = cepat
+  autoScrollSpeed: 0,
   lightboxSrc: null,
   maintenanceMode: localStorage.getItem('dc_maintenance_mode') === '1',
+  syncStatus: 'connecting', // 'connecting' | 'online' | 'offline'
+  syncSource: '',
   bookmarks: JSON.parse(localStorage.getItem('dc_bookmarks') || '[]'),
   history: JSON.parse(localStorage.getItem('dc_history') || '[]'),
   commentsMap: JSON.parse(localStorage.getItem('dc_comments') || '{}'),
@@ -74,7 +77,76 @@ function saveAuthSession() {
   );
 }
 
-function syncLeaderboardWithUser() {
+async function pushRealtimeSync(action, payload) {
+  try {
+    const res = await fetch(COMMUNITY_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: action, payload: payload })
+    });
+    if (res.ok) {
+      const json = await res.json();
+      state.syncStatus = 'online';
+      state.syncSource = json.source || 'cloud';
+    }
+  } catch (_) {
+    state.syncStatus = 'offline';
+  }
+}
+
+async function pullRealtimeSync(shouldRender) {
+  try {
+    const res = await fetch(COMMUNITY_API_URL);
+    if (!res.ok) throw new Error('Sync HTTP error');
+    const json = await res.json();
+    if (json.status !== 'ok') throw new Error('Invalid payload');
+
+    state.syncStatus = 'online';
+    state.syncSource = json.source || 'cloud';
+
+    if (Array.isArray(json.chat)) {
+      umumMessages.length = 0;
+      json.chat.forEach(function (item) {
+        umumMessages.push(item);
+      });
+      saveChatMessages();
+    }
+
+    if (Array.isArray(json.forum)) {
+      forumPosts.length = 0;
+      json.forum.forEach(function (item) {
+        forumPosts.push(item);
+      });
+      saveForumPosts();
+    }
+
+    if (Array.isArray(json.leaderboard)) {
+      leaderboardUsers.length = 0;
+      json.leaderboard.forEach(function (item) {
+        leaderboardUsers.push(item);
+      });
+      localStorage.setItem('dc_leaderboard', JSON.stringify(leaderboardUsers));
+    }
+
+    if (Array.isArray(json.pengumumanReactions)) {
+      pengumumanReactions.length = 0;
+      json.pengumumanReactions.forEach(function (item) {
+        pengumumanReactions.push(item);
+      });
+      savePengumumanReactions();
+    }
+
+    if (shouldRender && typeof render === 'function') {
+      if (state.activeTab === 'komunitas' || state.activeTab === 'leaderboard') {
+        render();
+      }
+    }
+  } catch (_) {
+    state.syncStatus = 'offline';
+  }
+}
+
+function syncLeaderboardWithUser(pushRemote) {
   if (!state.auth || !state.auth.isLoggedIn) return;
   const idx = leaderboardUsers.findIndex(function (u) {
     return u.username === state.user.username;
@@ -96,6 +168,10 @@ function syncLeaderboardWithUser() {
     return b.exp - a.exp;
   });
   localStorage.setItem('dc_leaderboard', JSON.stringify(leaderboardUsers));
+
+  if (pushRemote) {
+    pushRealtimeSync('leaderboard_upsert', entry);
+  }
 }
 
 function getExpLevelInfo(exp) {
@@ -118,7 +194,7 @@ function getExpLevelInfo(exp) {
 function addUserExp(amount, reason) {
   state.user.exp = Math.max(0, Number(state.user.exp || 0) + amount);
   localStorage.setItem('dc_user_exp', String(state.user.exp));
-  syncLeaderboardWithUser();
+  syncLeaderboardWithUser(true);
   updateHeaderExpBadge();
   if (reason) {
     showToast('+' + amount + ' EXP (' + reason + ')');
