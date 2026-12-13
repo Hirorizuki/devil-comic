@@ -141,6 +141,7 @@ function render() {
   else if (state.activeTab === 'reader') root.innerHTML = renderChapterReader();
 }
 
+// 1. BERANDA (DENGAN BANNER)
 function renderHome() {
   const cats = [
     { key: 'ALL', label: '🔥 Terbaru' },
@@ -148,29 +149,26 @@ function renderHome() {
     { key: 'Manhua', label: '🇨🇳 Manhua' },
     { key: 'Manga', label: '🇯🇵 Manga' }
   ];
-  const topThree = state.comicsList.slice(0, 3);
+
+  const bannerBlock = state.bannerUrl
+    ? '<div class="relative rounded-2xl overflow-hidden border border-white/10 h-32 bg-[#14141c]">' +
+      '<img src="' + state.bannerUrl + '" class="w-full h-full object-cover" alt="Banner" />' +
+      '<div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end justify-between p-3">' +
+      '<span class="text-xs font-extrabold text-white">DEVILCOMIC</span>' +
+      (isAdmin()
+        ? '<button onclick="setHomeBannerPrompt()" class="px-2.5 py-1 rounded-lg bg-black/70 text-[10px] font-bold text-rose-400">Ubah Banner</button>'
+        : '') +
+      '</div></div>'
+    : '<div class="rounded-2xl border border-dashed border-white/15 bg-[#14141c] p-3.5 flex items-center justify-between">' +
+      '<div><p class="text-xs font-extrabold text-white">Banner Beranda</p><p class="text-[11px] text-neutral-400">Belum ada banner terpasang</p></div>' +
+      (isAdmin()
+        ? '<button onclick="setHomeBannerPrompt()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">+ Pasang</button>'
+        : '') +
+      '</div>';
 
   return (
-    '<div class="p-4 space-y-5">' +
-    (topThree.length === 3
-      ? '<div class="grid grid-cols-3 gap-2.5 items-center">' +
-        '<div onclick="openSeries(\'' + topThree[1].id + '\')" class="relative rounded-2xl overflow-hidden aspect-[3/4] opacity-80 scale-95 cursor-pointer bg-[#16161f]">' +
-        '<img src="' + topThree[1].cover + '" class="w-full h-full object-cover" loading="lazy" />' +
-        '<span class="absolute top-2 right-2 bg-black/80 text-rose-400 text-[10px] font-bold px-1.5 py-0.5 rounded">' + topThree[1].type + '</span>' +
-        '</div>' +
-        '<div onclick="openSeries(\'' + topThree[0].id + '\')" class="relative rounded-2xl overflow-hidden aspect-[3/4] ring-2 ring-rose-500/80 shadow-xl cursor-pointer bg-[#16161f]">' +
-        '<img src="' + topThree[0].cover + '" class="w-full h-full object-cover" loading="lazy" />' +
-        '<span class="absolute top-2 left-2 bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">HOT</span>' +
-        '<div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/85 to-transparent p-2.5">' +
-        '<p class="text-[11px] font-extrabold leading-tight line-clamp-2 text-white">' + topThree[0].title + '</p>' +
-        '</div>' +
-        '</div>' +
-        '<div onclick="openSeries(\'' + topThree[2].id + '\')" class="relative rounded-2xl overflow-hidden aspect-[3/4] opacity-80 scale-95 cursor-pointer bg-[#16161f]">' +
-        '<img src="' + topThree[2].cover + '" class="w-full h-full object-cover" loading="lazy" />' +
-        '<span class="absolute top-2 right-2 bg-black/80 text-rose-400 text-[10px] font-bold px-1.5 py-0.5 rounded">' + topThree[2].type + '</span>' +
-        '</div>' +
-        '</div>'
-      : '') +
+    '<div class="p-4 space-y-4">' +
+    bannerBlock +
     '<div class="flex gap-2 overflow-x-auto no-scrollbar">' +
     cats
       .map(function (c) {
@@ -190,6 +188,24 @@ function renderHome() {
     renderComicGridBody() +
     '</div>'
   );
+}
+
+function setHomeBannerPrompt() {
+  if (!isAdmin()) {
+    showToast('Khusus admin');
+    return;
+  }
+  const url = prompt('Masukkan URL gambar banner (atau kosongkan untuk hapus):', state.bannerUrl || '');
+  if (url === null) return;
+  state.bannerUrl = url.trim();
+  if (state.bannerUrl) {
+    localStorage.setItem('dc_home_banner', state.bannerUrl);
+    showToast('✓ Banner beranda diperbarui');
+  } else {
+    localStorage.removeItem('dc_home_banner');
+    showToast('Banner beranda dihapus');
+  }
+  render();
 }
 
 function renderComicGridBody() {
@@ -385,8 +401,8 @@ function renderKomunitasHub() {
     '<div class="p-4 space-y-4">' +
     '<div class="flex items-center justify-between"><h1 class="text-xl font-extrabold">Komunitas</h1><button onclick="openStickerModal(\'chat\')" class="px-3 py-1.5 rounded-xl bg-[#191923] border border-white/10 text-xs font-bold text-rose-400">🎭 Stiker</button></div>' +
     '<div class="grid grid-cols-2 gap-1.5 bg-[#14141c] p-1 rounded-2xl border border-white/[0.07]">' +
-    '<button onclick="state.komunitasSubTab=\'chat\'; render()" class="py-2 rounded-xl text-xs font-bold ' + (state.komunitasSubTab === 'chat' ? 'bg-[#252532] text-white' : 'text-neutral-400') + '">Chat</button>' +
-    '<button onclick="state.komunitasSubTab=\'forum\'; render()" class="py-2 rounded-xl text-xs font-bold ' + (state.komunitasSubTab === 'forum' ? 'bg-rose-600 text-white' : 'text-neutral-400') + '">Forum</button>' +
+    '<button onclick="state.komunitasSubTab=\'chat\'; render()" class="py-2 rounded-xl text-xs font-bold ' + (state.komunitasSubTab === 'chat' ? 'bg-[#252532] text-white' : 'text-neutral-400') + '">Chat (' + umumMessages.length + ')</button>' +
+    '<button onclick="state.komunitasSubTab=\'forum\'; render()" class="py-2 rounded-xl text-xs font-bold ' + (state.komunitasSubTab === 'forum' ? 'bg-rose-600 text-white' : 'text-neutral-400') + '">Forum (' + forumPosts.length + ')</button>' +
     '</div>' +
     (state.komunitasSubTab === 'chat' ? renderChatDirectory() : renderForumFeed()) +
     '</div>'
@@ -397,8 +413,8 @@ function renderChatDirectory() {
   return (
     '<div class="space-y-3">' +
     '<button onclick="openChannel(\'pengumuman\')" class="w-full flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3.5 rounded-2xl text-left"><span class="text-sm font-bold text-white">📢 #pengumuman</span><span class="text-xs text-rose-400 font-bold">Buka →</span></button>' +
-    '<button onclick="openChannel(\'umum\')" class="w-full flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3.5 rounded-2xl text-left"><span class="text-sm font-bold text-white">💬 #obrolan-umum</span><span class="text-xs text-rose-400 font-bold">Buka →</span></button>' +
-    '<button onclick="switchTab(\'leaderboard\')" class="w-full flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3.5 rounded-2xl text-left"><span class="text-sm font-bold text-white">⚡ Top EXP Leaderboard</span><span class="text-xs text-rose-400 font-bold">Lihat →</span></button>' +
+    '<button onclick="openChannel(\'umum\')" class="w-full flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3.5 rounded-2xl text-left"><span class="text-sm font-bold text-white">💬 #obrolan-umum (' + umumMessages.length + ')</span><span class="text-xs text-rose-400 font-bold">Buka →</span></button>' +
+    '<button onclick="switchTab(\'leaderboard\')" class="w-full flex items-center justify-between bg-[#14141c] border border-white/[0.07] p-3.5 rounded-2xl text-left"><span class="text-sm font-bold text-white">⚡ Top EXP Leaderboard (' + leaderboardUsers.length + ')</span><span class="text-xs text-rose-400 font-bold">Lihat →</span></button>' +
     '</div>'
   );
 }
@@ -406,24 +422,39 @@ function renderChatDirectory() {
 function renderForumFeed() {
   return (
     '<div class="space-y-3">' +
-    '<div class="flex items-center justify-between bg-[#14141c] border border-white/10 p-3 rounded-2xl"><div><p class="text-xs font-bold text-white">Forum Diskusi</p><p class="text-[11px] text-neutral-400">+25 EXP per posting</p></div><button onclick="openForumModal()" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">+ Buat Post</button></div>' +
-    forumPosts
-      .map(function (post) {
-        return (
-          '<article class="bg-[#14141c] border border-white/[0.08] rounded-2xl p-3.5 space-y-2">' +
-          '<div class="flex items-center gap-2"><img src="' + post.avatar + '" class="w-7 h-7 rounded-full" /><span class="text-xs font-bold text-white">' + post.author + '</span><span class="text-[10px] text-neutral-500">' + post.time + '</span></div>' +
-          '<h3 class="text-sm font-extrabold text-white">' + post.title + '</h3>' +
-          '<p class="text-xs text-neutral-300">' + post.body + '</p>' +
-          (post.sticker ? '<img src="' + post.sticker + '" class="sticker-msg" />' : '') +
-          '<div class="flex flex-wrap gap-1.5 pt-1">' +
-          post.reactions.map(function (r) { return '<button onclick="toggleForumReaction(\'' + post.id + '\', \'' + r.id + '\')" class="react-pill ' + (r.active ? 'active' : '') + '"><img src="' + r.img + '" class="react-avatar" /><span>' + r.count + '</span></button>'; }).join('') +
-          '</div>' +
-          '</article>'
-        );
-      })
-      .join('') +
+    '<div class="flex items-center justify-between bg-[#14141c] border border-white/10 p-3 rounded-2xl"><div><p class="text-xs font-bold text-white">Forum Diskusi</p><p class="text-[11px] text-neutral-400">+25 EXP per posting • Tersimpan lokal</p></div><button onclick="openForumModal()" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">+ Buat Post</button></div>' +
+    (forumPosts.length === 0
+      ? '<div class="py-12 text-center text-xs text-neutral-500 bg-[#14141c] rounded-2xl border border-white/[0.07]">Belum ada postingan forum (0). Jadilah yang pertama!</div>'
+      : forumPosts
+          .map(function (post) {
+            return (
+              '<article class="bg-[#14141c] border border-white/[0.08] rounded-2xl p-3.5 space-y-2">' +
+              '<div class="flex items-center justify-between"><div class="flex items-center gap-2"><img src="' + post.avatar + '" class="w-7 h-7 rounded-full" /><span class="text-xs font-bold text-white">' + post.author + '</span><span class="text-[10px] text-neutral-500">' + post.time + '</span></div>' +
+              (isAdmin() ? '<button onclick="deleteForumPost(\'' + post.id + '\')" class="text-[10px] text-rose-400 font-bold">Hapus</button>' : '') +
+              '</div>' +
+              '<h3 class="text-sm font-extrabold text-white">' + post.title + '</h3>' +
+              '<p class="text-xs text-neutral-300">' + post.body + '</p>' +
+              (post.sticker ? '<img src="' + post.sticker + '" class="sticker-msg" />' : '') +
+              '<div class="flex flex-wrap gap-1.5 pt-1">' +
+              post.reactions.map(function (r) { return '<button onclick="toggleForumReaction(\'' + post.id + '\', \'' + r.id + '\')" class="react-pill ' + (r.active ? 'active' : '') + '"><img src="' + r.img + '" class="react-avatar" /><span>' + r.count + '</span></button>'; }).join('') +
+              '</div>' +
+              '</article>'
+            );
+          })
+          .join('')) +
     '</div>'
   );
+}
+
+function deleteForumPost(postId) {
+  if (!isAdmin()) return;
+  const idx = forumPosts.findIndex(function (p) { return p.id === postId; });
+  if (idx !== -1) {
+    forumPosts.splice(idx, 1);
+    saveForumPosts();
+    render();
+    showToast('Postingan dihapus');
+  }
 }
 
 function openChannel(ch) {
@@ -436,7 +467,7 @@ function renderPengumumanChannel() {
   return (
     '<div class="p-4 space-y-3">' +
     '<button onclick="state.activeChannel=null; render()" class="text-xs font-bold text-rose-400">← Kembali</button>' +
-    '<div class="bg-[#1e1218] border-l-2 border-rose-500 rounded-r-2xl p-3.5 space-y-1.5"><p class="text-xs font-extrabold text-rose-400">Pengumuman DevilComic</p><p class="text-xs text-neutral-200">Kumpulkan EXP dari membaca chapter, diskusi forum, dan chat komunitas.</p></div>' +
+    '<div class="bg-[#1e1218] border-l-2 border-rose-500 rounded-r-2xl p-3.5 space-y-1.5"><p class="text-xs font-extrabold text-rose-400">Kanal Pengumuman</p><p class="text-xs text-neutral-300">' + (pengumumanReactions.length ? 'Reaksi tersimpan di browser.' : 'Belum ada reaksi (0).') + '</p></div>' +
     '<div class="flex flex-wrap gap-1.5">' +
     pengumumanReactions.map(function (r) { return '<button onclick="togglePengumumanReaction(\'' + r.id + '\')" class="react-pill ' + (r.active ? 'active' : '') + '"><img src="' + r.img + '" class="react-avatar" /><span>' + r.count + '</span></button>'; }).join('') +
     '</div>' +
@@ -447,22 +478,32 @@ function renderPengumumanChannel() {
 function renderUmumChatChannel() {
   return (
     '<div class="p-4 space-y-3">' +
-    '<div class="flex items-center justify-between"><button onclick="state.activeChannel=null; render()" class="text-xs font-bold text-rose-400">← Kembali</button><button onclick="openStickerModal(\'chat\')" class="text-xs font-bold text-rose-400">+ Stiker</button></div>' +
+    '<div class="flex items-center justify-between"><button onclick="state.activeChannel=null; render()" class="text-xs font-bold text-rose-400">← Kembali</button><div class="flex items-center gap-3"><button onclick="openStickerModal(\'chat\')" class="text-xs font-bold text-rose-400">+ Stiker</button>' + (isAdmin() && umumMessages.length ? '<button onclick="clearChatHistory()" class="text-xs font-bold text-neutral-400">Bersihkan</button>' : '') + '</div></div>' +
     '<div class="space-y-3">' +
-    umumMessages
-      .map(function (m) {
-        return (
-          '<div class="flex items-start gap-2.5 bg-[#14141c] p-3 rounded-2xl"><img src="' + m.avatar + '" class="w-8 h-8 rounded-full" /><div class="space-y-1"><div class="flex items-center gap-1.5"><span class="text-xs font-bold text-white">' + m.user + '</span><span class="text-[10px] text-rose-400">' + m.badge + '</span></div>' +
-          (m.text ? '<p class="text-xs text-neutral-200">' + m.text + '</p>' : '') +
-          (m.sticker ? '<img src="' + m.sticker + '" class="sticker-msg" />' : '') +
-          '</div></div>'
-        );
-      })
-      .join('') +
+    (umumMessages.length === 0
+      ? '<div class="py-12 text-center text-xs text-neutral-500 bg-[#14141c] rounded-2xl border border-white/[0.07]">Belum ada pesan di chat (0). Kirim pesan pertama kamu!</div>'
+      : umumMessages
+          .map(function (m) {
+            return (
+              '<div class="flex items-start gap-2.5 bg-[#14141c] p-3 rounded-2xl"><img src="' + m.avatar + '" class="w-8 h-8 rounded-full" /><div class="space-y-1"><div class="flex items-center gap-1.5"><span class="text-xs font-bold text-white">' + m.user + '</span><span class="text-[10px] text-rose-400">' + m.badge + '</span><span class="text-[10px] text-neutral-500">' + m.time + '</span></div>' +
+              (m.text ? '<p class="text-xs text-neutral-200">' + m.text + '</p>' : '') +
+              (m.sticker ? '<img src="' + m.sticker + '" class="sticker-msg" />' : '') +
+              '</div></div>'
+            );
+          })
+          .join('')) +
     '</div>' +
     '<form onsubmit="sendChatMessage(event)" class="flex gap-2"><input id="chatTextInput" type="text" placeholder="Kirim pesan (+5 EXP)..." class="flex-1 bg-[#16161f] border border-white/10 rounded-xl px-3 py-2 text-xs text-white" /><button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Kirim</button></form>' +
     '</div>'
   );
+}
+
+function clearChatHistory() {
+  if (!isAdmin()) return;
+  umumMessages.length = 0;
+  saveChatMessages();
+  render();
+  showToast('Riwayat chat dibersihkan');
 }
 
 function sendChatMessage(e) {
@@ -471,7 +512,16 @@ function sendChatMessage(e) {
   const val = input.value.trim();
   if (!val) return;
   const info = getExpLevelInfo(state.user.exp);
-  umumMessages.push({ id: 'm' + Date.now(), user: state.user.name, badge: 'LV.' + info.level, avatar: state.user.avatar, time: 'Baru saja', text: val, sticker: null });
+  umumMessages.push({
+    id: 'm' + Date.now(),
+    user: state.user.name,
+    badge: isAdmin() ? 'ADMIN • LV.' + info.level : 'LV.' + info.level,
+    avatar: state.user.avatar,
+    time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+    text: val,
+    sticker: null
+  });
+  saveChatMessages();
   input.value = '';
   addUserExp(5, 'Chat');
   render();
@@ -484,12 +534,37 @@ function renderProfil() {
 
   return (
     '<div class="p-4 space-y-4">' +
-    '<div class="flex items-center gap-3"><img src="' + state.user.avatar + '" class="w-16 h-16 rounded-full border-2 border-rose-500" /><div><h2 class="text-lg font-extrabold text-white">' + displayName + '</h2><p class="text-xs text-neutral-400">' + displayHandle + '</p><p class="text-xs font-bold text-rose-400 mt-0.5">Lv. ' + expInfo.level + ' • ' + expInfo.title + '</p></div></div>' +
+    '<div class="flex items-center gap-3"><img src="' + state.user.avatar + '" class="w-16 h-16 rounded-full border-2 border-rose-500" /><div><div class="flex items-center gap-2"><h2 class="text-lg font-extrabold text-white">' + displayName + '</h2>' + (isAdmin() ? '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-extrabold">ADMIN</span>' : '<span class="px-2 py-0.5 rounded bg-white/10 text-neutral-300 text-[10px] font-bold">MEMBER</span>') + '</div><p class="text-xs text-neutral-400">' + displayHandle + '</p><p class="text-xs font-bold text-rose-400 mt-0.5">Lv. ' + expInfo.level + ' • ' + expInfo.title + '</p></div></div>' +
     '<div class="bg-[#14141c] border border-white/10 rounded-2xl p-3.5 space-y-2"><div class="flex justify-between text-xs"><span class="font-bold text-white">⚡ Total EXP</span><span class="font-extrabold text-rose-400">' + state.user.exp.toLocaleString('id-ID') + ' EXP</span></div><div class="w-full h-2.5 bg-[#0b0b0f] rounded-full overflow-hidden"><div class="h-full bg-rose-600" style="width:' + expInfo.percent + '%"></div></div></div>' +
     renderAuthStatusCard() +
+    '<button onclick="toggleAdminRole()" class="w-full py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold text-rose-400">' + (isAdmin() ? '🔒 Mode Admin Aktif (Klik untuk ke Member)' : '🔓 Aktifkan Akses Admin') + '</button>' +
     '<button onclick="switchTab(\'pengaturan\')" class="w-full py-2.5 rounded-xl bg-[#16161f] border border-white/10 text-xs font-bold text-white">⚙️ Pengaturan Profil</button>' +
     '</div>'
   );
+}
+
+function toggleAdminRole() {
+  if (isAdmin()) {
+    state.auth.role = 'member';
+    saveAuthSession();
+    syncLeaderboardWithUser();
+    updateHeaderExpBadge();
+    render();
+    showToast('Role diubah ke Member');
+    return;
+  }
+  const code = prompt('Masukkan kode admin:');
+  if (code === ADMIN_PASSCODE) {
+    state.auth.isLoggedIn = true;
+    state.auth.role = 'admin';
+    saveAuthSession();
+    syncLeaderboardWithUser();
+    updateHeaderExpBadge();
+    render();
+    showToast('✓ Akses Admin aktif');
+  } else if (code !== null) {
+    showToast('Kode admin salah');
+  }
 }
 
 function renderPengaturan() {
@@ -509,6 +584,7 @@ function handleUploadWithLoading(event) {
   reader.onload = function (e) {
     state.user.avatar = e.target.result;
     saveAuthSession();
+    syncLeaderboardWithUser();
     const hdr = document.getElementById('headerAvatarImg');
     if (hdr) hdr.src = e.target.result;
     showToast('✓ Foto profil diperbarui');
@@ -520,15 +596,25 @@ function handleUploadWithLoading(event) {
 function renderLeaderboard() {
   return (
     '<div class="p-4 space-y-3">' +
-    '<button onclick="switchTab(\'komunitas\')" class="text-xs font-bold text-rose-400">← Kembali</button>' +
+    '<div class="flex items-center justify-between"><button onclick="switchTab(\'komunitas\')" class="text-xs font-bold text-rose-400">← Kembali</button>' + (isAdmin() && leaderboardUsers.length ? '<button onclick="resetLeaderboard()" class="text-xs font-bold text-neutral-400">Reset 0</button>' : '') + '</div>' +
     '<h1 class="text-lg font-extrabold">🏆 Top EXP Leaderboard</h1>' +
-    leaderboardUsers
-      .map(function (u, i) {
-        return '<div class="flex items-center justify-between bg-[#14141c] border border-white/10 p-3 rounded-2xl"><div class="flex items-center gap-3"><span class="text-xs font-extrabold text-rose-400">#' + (i + 1) + '</span><img src="' + u.avatar + '" class="w-9 h-9 rounded-full" /><div><p class="text-xs font-bold text-white">' + u.name + '</p><p class="text-[10px] text-neutral-500">Lv. ' + u.level + '</p></div></div><span class="text-xs font-extrabold text-rose-400">⚡ ' + u.exp.toLocaleString('id-ID') + ' EXP</span></div>';
-      })
-      .join('') +
+    (leaderboardUsers.length === 0
+      ? '<div class="py-12 text-center text-xs text-neutral-500 bg-[#14141c] rounded-2xl border border-white/[0.07]">Leaderboard masih 0. Dapatkan EXP untuk masuk peringkat!</div>'
+      : leaderboardUsers
+          .map(function (u, i) {
+            return '<div class="flex items-center justify-between bg-[#14141c] border border-white/10 p-3 rounded-2xl"><div class="flex items-center gap-3"><span class="text-xs font-extrabold text-rose-400">#' + (i + 1) + '</span><img src="' + u.avatar + '" class="w-9 h-9 rounded-full" /><div><p class="text-xs font-bold text-white">' + u.name + (u.role === 'admin' ? ' [ADMIN]' : '') + '</p><p class="text-[10px] text-neutral-500">Lv. ' + u.level + '</p></div></div><span class="text-xs font-extrabold text-rose-400">⚡ ' + Number(u.exp || 0).toLocaleString('id-ID') + ' EXP</span></div>';
+          })
+          .join('')) +
     '</div>'
   );
+}
+
+function resetLeaderboard() {
+  if (!isAdmin()) return;
+  leaderboardUsers.length = 0;
+  localStorage.setItem('dc_leaderboard', '[]');
+  render();
+  showToast('Leaderboard direset ke 0');
 }
 
 function openStickerModal(target) {
@@ -557,7 +643,16 @@ function selectSticker(imgUrl) {
     state.activeTab = 'komunitas';
     state.activeChannel = 'umum';
     const info = getExpLevelInfo(state.user.exp);
-    umumMessages.push({ id: 'm_' + Date.now(), user: state.user.name, badge: 'LV.' + info.level, avatar: state.user.avatar, time: 'Baru saja', text: '', sticker: imgUrl });
+    umumMessages.push({
+      id: 'm_' + Date.now(),
+      user: state.user.name,
+      badge: isAdmin() ? 'ADMIN • LV.' + info.level : 'LV.' + info.level,
+      avatar: state.user.avatar,
+      time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+      text: '',
+      sticker: imgUrl
+    });
+    saveChatMessages();
     addUserExp(5, 'Stiker Chat');
     render();
   }
@@ -570,6 +665,7 @@ function toggleForumReaction(postId, reactId) {
   if (!r) return;
   r.active = !r.active;
   r.count += r.active ? 1 : -1;
+  saveForumPosts();
   render();
 }
 
@@ -578,6 +674,7 @@ function togglePengumumanReaction(reactId) {
   if (!r) return;
   r.active = !r.active;
   r.count += r.active ? 1 : -1;
+  savePengumumanReactions();
   render();
 }
 
@@ -605,7 +702,7 @@ function submitForumPost() {
   forumPosts.unshift({
     id: 'fp_' + Date.now(),
     author: state.user.name,
-    badge: 'LV.' + info.level,
+    badge: isAdmin() ? 'ADMIN • LV.' + info.level : 'LV.' + info.level,
     avatar: state.user.avatar,
     category: category,
     time: 'Baru saja',
@@ -613,8 +710,11 @@ function submitForumPost() {
     body: body || 'Diskusi baru di forum DevilComic.',
     sticker: state.pendingForumSticker,
     commentsCount: 0,
-    reactions: [{ id: 'fr_' + Date.now(), img: 'https://api.dicebear.com/9.x/adventurer/svg?seed=BlueGirl&backgroundColor=1e3a8a', count: 1, active: true }]
+    reactions: [
+      { id: 'fr_' + Date.now(), img: 'https://api.dicebear.com/9.x/adventurer/svg?seed=BlueGirl&backgroundColor=1e3a8a', count: 1, active: true }
+    ]
   });
+  saveForumPosts();
   document.getElementById('forumTitleInput').value = '';
   document.getElementById('forumBodyInput').value = '';
   clearForumSticker();
@@ -653,6 +753,7 @@ const hdrAvatar = document.getElementById('headerAvatarImg');
 if (hdrAvatar && state.user && state.user.avatar) {
   hdrAvatar.src = state.user.avatar;
 }
+syncLeaderboardWithUser();
 updateHeaderExpBadge();
 updateBottomNav();
 loadComicsFromApi({ type: 'ALL', page: 1 });
