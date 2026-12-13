@@ -1,19 +1,239 @@
 const axios = require('axios');
+const cheerio = require('cheerio');
 
-const MANGADEX_API = 'https://api.mangadex.org';
-const UPLOADS_URL = 'https://uploads.mangadex.org';
+const KOMIKINDO_BASE = 'https://komikindo.ch';
+const BACAKOMIK_BASE = 'https://bacakomik.my';
+const ANILIST_API = 'https://graphql.anilist.co';
 
-function formatTimeAgo(isoDate) {
-  if (!isoDate) return 'Baru';
-  const diffSec = Math.floor((Date.now() - new Date(isoDate).getTime()) / 1000);
-  if (diffSec < 60) return 'Baru saja';
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin} mnt`;
-  const diffHour = Math.floor(diffMin / 60);
-  if (diffHour < 24) return `${diffHour} jam`;
-  const diffDay = Math.floor(diffHour / 24);
-  if (diffDay < 30) return `${diffDay} hari`;
-  return `${Math.floor(diffDay / 30)} bln`;
+const HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7'
+};
+
+function cleanComicTitle(raw) {
+  return String(raw || '')
+    .replace(/\s+/g, ' ')
+    .replace(/^(Komik|Manhua|Manhwa|Manga)\s+/i, '')
+    .trim();
+}
+
+function cleanSynopsis(text) {
+  return String(text || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizeType(rawType, url = '') {
+  const combined = `${rawType || ''} ${url || ''}`.toLowerCase();
+  if (combined.includes('manhwa')) return 'Manhwa';
+  if (combined.includes('manhua')) return 'Manhua';
+  return 'Manga';
+}
+
+async function fetchHtml(url, referer = KOMIKINDO_BASE) {
+  const res = await axios.get(url, {
+    headers: { ...HEADERS, Referer: referer },
+    timeout: 15000,
+    maxRedirects: 5
+  });
+  return { html: res.data, finalUrl: res.request?.res?.responseUrl || url };
+}
+
+function parseCards($, defaultType = '') {
+  const items = [];
+  $('.animepost').each((_, el) => {
+    const a = $(el).find('.animposx > a').first();
+    const href = a.attr('href') || '';
+    const rawTitle =
+      a.attr('title') ||
+      $(el).find('.tt h3 a, .tt h4, .tt').first().text().trim() ||
+      a.text().trim();
+    const title = cleanComicTitle(rawTitle);
+
+    const imgEl = $(el).find('img').first();
+    const rawCover = imgEl.attr('data-src') || imgEl.attr('src') || '';
+    const cover = rawCover
+      ? `/api/comic?action=image&url=${encodeURIComponent(rawCover)}&ref=${encodeURIComponent(href || KOMIKINDO_BASE)}`
+      : '';
+
+    const typeClass = $(el).find('.typeflag').attr('class') || '';
+    const typeMatch = typeClass.match(/typeflag\s+(\w+)/i);
+    const rawType = typeMatch ? typeMatch[1] : $(el).find('.typeflag').text().trim();
+    const type = defaultType || normalizeType(rawType, href);
+
+    const latestA = $(el).find('.lsch a').first();
+    const latestChapterLabel = latestA.text().replace(/\s+/g, ' ').trim() || 'Baca';
+    const latestChapterUrl = latestA.attr('href') || '';
+
+    const timeAgo =
+      $(el).find('.lsch .datech, .datech, .time').first().text().replace(/\s+/g, ' ').trim() ||
+      'Update';
+
+    if (title && href) {
+      items.push({
+        id: href,
+        title,
+        type,
+        status: 'Ongoing',
+        cover,
+        latestChapterId: latestChapterUrl || null,
+        latestChapterLabel,
+        timeAgo
+      });
+    }
+  });
+  return items;
+}
+
+async function scrapeList(type, q, page = 1) {
+  const pageNum = Math.max(1, parseInt(page) || 1);
+
+  if (q && q.trim()) {
+    const searchUrl = `${KOMIKINDO_BASE}/?s=${encodeURIComponent(q.trim())}`;
+    const { html } = await fetchHtml(searchUrl, KOMIKINDO_BASE);
+    const $ = cheerio.load(html);
+    let list = parseCards($);
+
+    if (!list.length) {
+      const altUrl = `${BACAKOMIK_BASE}/?s=${encodeURIComponent(q.trim())}`;
+      const altRes = await fetchHtml(altUrl, BACAKOMIK_BASE);
+      const $alt = cheerio.load(altRes.html);
+      list = parseCards($alt);
+    }
+
+    if (type && type !== 'ALL') {
+      const filtered = list.filter((item) => item.type.toLowerCase() === type.toLowerCase());
+      if (filtered.length) list = filtered;
+    }
+    return list;
+  }
+
+  let targetUrl = `${KOMIKINDO_BASE}/komik-terbaru/`;
+  let forcedType = '';
+
+  if (type === 'Manhwa') {
+    forcedType = 'Manhwa';
+    targetUrl = pageNum > 1 ? `${KOMIKINDO_BASE}/manhwa/page/${pageNum}/` : `${KOMIKINDO_BASE}/manhwa/`;
+  } else if (type === 'Manhua') {
+    forcedType = 'Manhua';
+    targetUrl = pageNum > 1 ? `${KOMIKINDO_BASE}/manhua/page/${pageNum}/` : `${KOMIKINDO_BASE}/manhua/`;
+  } else if (type === 'Manga') {
+    forcedType = 'Manga';
+    targetUrl = pageNum > 1 ? `${KOMIKINDO_BASE}/manga/page/${pageNum}/` : `${KOMIKINDO_BASE}/manga/`;
+  } else if (pageNum > 1) {
+    targetUrl = `${KOMIKINDO_BASE}/komik-terbaru/page/${pageNum}/`;
+  }
+
+  const { html } = await fetchHtml(targetUrl, KOMIKINDO_BASE);
+  const $ = cheerio.load(html);
+  return parseCards($, forcedType);
+}
+
+async function scrapeDetail(url) {
+  const decodedUrl = decodeURIComponent(url);
+  const { html, finalUrl } = await fetchHtml(decodedUrl, KOMIKINDO_BASE);
+  const $ = cheerio.load(html);
+
+  const title = cleanComicTitle($('h1.entry-title').first().text().trim()) || 'Tanpa Judul';
+  const imgEl = $('.thumb img').first();
+  const rawCover = imgEl.attr('data-src') || imgEl.attr('src') || '';
+  const cover = rawCover
+    ? `/api/comic?action=image&url=${encodeURIComponent(rawCover)}&ref=${encodeURIComponent(finalUrl)}`
+    : '';
+
+  const info = {};
+  $('.spe span').each((_, el) => {
+    const raw = $(el).text().replace(/\s+/g, ' ').trim();
+    const idx = raw.indexOf(':');
+    if (idx > 0) {
+      const key = raw.slice(0, idx).trim().toLowerCase();
+      const val = raw.slice(idx + 1).trim();
+      if (key && val) info[key] = val;
+    }
+  });
+
+  const genres = $('.genre-info a')
+    .map((_, el) => $(el).text().trim())
+    .get()
+    .filter(Boolean);
+
+  const synopsis =
+    $('.entry-content.entry-content-single p, .sinopsis p')
+      .map((_, el) => $(el).text().trim())
+      .get()
+      .filter(Boolean)
+      .join(' ') || 'Sinopsis belum tersedia.';
+
+  const chapters = [];
+  $('#chapter_list li, .eps_lst li').each((_, el) => {
+    const a = $(el).find('.lchx a, .eps a').first();
+    const chTitle = a.text().replace(/\s+/g, ' ').trim();
+    const chUrl = a.attr('href') || '';
+    const date = $(el).find('.dt, .date').text().replace(/\s+/g, ' ').trim() || '';
+    if (chTitle && chUrl) {
+      chapters.push({
+        id: chUrl,
+        title: chTitle,
+        lang: 'ID',
+        group: info['pengarang'] || 'Indo',
+        date
+      });
+    }
+  });
+
+  return {
+    id: finalUrl,
+    title,
+    type: normalizeType(info['jenis komik'] || info['tipe'] || '', finalUrl),
+    status: info['status'] || 'Ongoing',
+    genres,
+    cover,
+    synopsis,
+    chapters
+  };
+}
+
+async function scrapeChapter(url) {
+  const decodedUrl = decodeURIComponent(url);
+  const { html, finalUrl } = await fetchHtml(decodedUrl, KOMIKINDO_BASE);
+  const $ = cheerio.load(html);
+
+  const title = cleanComicTitle($('h1.entry-title').first().text().trim()) || 'Chapter';
+  const pages = [];
+
+  $('#chimg-auh img, #readerarea img, .chapter-area img').each((_, el) => {
+    const rawSrc = $(el).attr('data-src') || $(el).attr('src') || '';
+    if (rawSrc && /^https?:\/\//i.test(rawSrc.trim())) {
+      const cleanSrc = rawSrc.trim();
+      const proxied = `/api/comic?action=image&url=${encodeURIComponent(cleanSrc)}&ref=${encodeURIComponent(finalUrl)}`;
+      if (!pages.includes(proxied)) {
+        pages.push(proxied);
+      }
+    }
+  });
+
+  return { title, url: finalUrl, pages };
+}
+
+async function searchAniListFallback(query) {
+  const gql = `
+    query ($search: String) {
+      Media(search: $search, type: MANGA) {
+        title { romaji english }
+        description(asHtml: false)
+        coverImage { extraLarge }
+      }
+    }
+  `;
+  const res = await axios.post(
+    ANILIST_API,
+    { query: gql, variables: { search: query } },
+    { headers: { 'Content-Type': 'application/json' }, timeout: 8000 }
+  );
+  return res.data?.data?.Media || null;
 }
 
 module.exports = async (req, res) => {
@@ -21,351 +241,66 @@ module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
-  const { action, id, q, type, page = 1, url } = req.query;
+  const { action, id, q, type = 'ALL', page = 1, url, ref } = req.query;
 
   try {
-    // 1. PROXY GAMBAR
+    // 1. PROXY GAMBAR ANTI-HOTLINK
     if (action === 'image' && url) {
-      const imgRes = await axios.get(decodeURIComponent(url), {
+      const targetImg = decodeURIComponent(url);
+      const refererHeader = ref ? decodeURIComponent(ref) : new URL(targetImg).origin + '/';
+
+      const imgRes = await axios.get(targetImg, {
         responseType: 'arraybuffer',
         headers: {
-          'User-Agent': 'DevilComic/1.0',
-          'Referer': 'https://mangadex.org/'
+          'User-Agent': HEADERS['User-Agent'],
+          Referer: refererHeader,
+          Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'
         },
         timeout: 15000
       });
+
       res.setHeader('Content-Type', imgRes.headers['content-type'] || 'image/jpeg');
       res.setHeader('Cache-Control', 'public, max-age=86400');
       return res.send(Buffer.from(imgRes.data));
     }
 
-    // 2. DAFTAR KOMIK BERDASARKAN CHAPTER BAHASA INDONESIA ('id') TERBARU
+    // 2. DAFTAR KOMIK / PENCARIAN / FILTER MANHWA, MANHUA, MANGA
     if (action === 'list' || !action) {
-      const limit = 20;
-      const pageNum = Math.max(1, parseInt(page) || 1);
-
-      // Mode Pencarian Judul
-      if (q && q.trim()) {
-        const offset = (pageNum - 1) * limit;
-        const params = {
-          limit,
-          offset,
-          title: q.trim(),
-          'includes[]': ['cover_art'],
-          'availableTranslatedLanguage[]': ['id'],
-          'contentRating[]': ['safe', 'suggestive'],
-          'order[relevance]': 'desc'
-        };
-        if (type === 'Manhwa') params['originalLanguage[]'] = ['ko'];
-        if (type === 'Manhua') params['originalLanguage[]'] = ['zh', 'zh-hk'];
-        if (type === 'Manga') params['originalLanguage[]'] = ['ja'];
-
-        const response = await axios.get(`${MANGADEX_API}/manga`, { params, timeout: 12000 });
-        const rawList = response.data?.data || [];
-
-        const comics = rawList.map(item => {
-          const attr = item.attributes || {};
-          const titles = attr.title || {};
-          const title = titles.id || titles.en || titles['ja-ro'] || Object.values(titles)[0] || 'Tanpa Judul';
-          const descObj = attr.description || {};
-          const synopsis = descObj.id || descObj.en || 'Belum ada sinopsis.';
-
-          const coverRel = (item.relationships || []).find(r => r.type === 'cover_art');
-          const fileName = coverRel?.attributes?.fileName;
-          const rawCover = fileName ? `${UPLOADS_URL}/covers/${item.id}/${fileName}.512.jpg` : '';
-          const cover = rawCover ? `/api/comic?action=image&url=${encodeURIComponent(rawCover)}` : '';
-
-          const origLang = attr.originalLanguage;
-          let comicType = 'Manga';
-          if (origLang === 'ko') comicType = 'Manhwa';
-          else if (origLang === 'zh' || origLang === 'zh-hk') comicType = 'Manhua';
-
-          return {
-            id: item.id,
-            title,
-            type: comicType,
-            status: attr.status === 'completed' ? 'Completed' : 'Ongoing',
-            cover,
-            synopsis,
-            latestChapterId: null,
-            latestChapterLabel: attr.lastChapter ? `Ch. ${attr.lastChapter}` : 'Lihat Ch.',
-            timeAgo: formatTimeAgo(attr.updatedAt)
-          };
-        });
-
-        return res.status(200).json({
-          status: 'ok',
-          total: response.data?.total || comics.length,
-          page: pageNum,
-          data: comics
-        });
-      }
-
-      // Jika difilter Manhwa / Manhua / Manga: ambil daftar manga bahasa asal + 'id' yang paling baru diupdate, lalu cek chapter 'id' terbarunya
-      if (type === 'Manhwa' || type === 'Manhua' || type === 'Manga') {
-        const langMap = {
-          Manhwa: ['ko'],
-          Manhua: ['zh', 'zh-hk'],
-          Manga: ['ja']
-        };
-        const offset = (pageNum - 1) * limit;
-        const mangaRes = await axios.get(`${MANGADEX_API}/manga`, {
-          params: {
-            limit,
-            offset,
-            'originalLanguage[]': langMap[type],
-            'availableTranslatedLanguage[]': ['id'],
-            'includes[]': ['cover_art'],
-            'contentRating[]': ['safe', 'suggestive'],
-            'order[latestUploadedChapter]': 'desc'
-          },
-          timeout: 12000
-        });
-
-        const rawManga = mangaRes.data?.data || [];
-        const comics = [];
-
-        // Ambil chapter 'id' terbaru tiap manga secara paralel (maksimal 20 judul)
-        await Promise.all(
-          rawManga.map(async (item, idx) => {
-            const attr = item.attributes || {};
-            const titles = attr.title || {};
-            const title = titles.id || titles.en || titles['ja-ro'] || Object.values(titles)[0] || 'Tanpa Judul';
-            const descObj = attr.description || {};
-            const synopsis = descObj.id || descObj.en || 'Belum ada sinopsis.';
-
-            const coverRel = (item.relationships || []).find(r => r.type === 'cover_art');
-            const fileName = coverRel?.attributes?.fileName;
-            const rawCover = fileName ? `${UPLOADS_URL}/covers/${item.id}/${fileName}.512.jpg` : '';
-            const cover = rawCover ? `/api/comic?action=image&url=${encodeURIComponent(rawCover)}` : '';
-
-            let latestChapterId = null;
-            let latestChapterLabel = attr.lastChapter ? `Ch. ${attr.lastChapter}` : 'Baca';
-            let timeAgo = formatTimeAgo(attr.updatedAt);
-
-            try {
-              const feedRes = await axios.get(`${MANGADEX_API}/manga/${item.id}/feed`, {
-                params: {
-                  limit: 1,
-                  'translatedLanguage[]': ['id'],
-                  'order[publishAt]': 'desc'
-                },
-                timeout: 6000
-              });
-              const ch = feedRes.data?.data?.[0];
-              if (ch) {
-                latestChapterId = ch.id;
-                latestChapterLabel = ch.attributes?.chapter ? `Ch. ${ch.attributes.chapter}` : 'Oneshot';
-                timeAgo = formatTimeAgo(ch.attributes?.publishAt || ch.attributes?.readableAt);
-              }
-            } catch (e) {}
-
-            comics[idx] = {
-              id: item.id,
-              title,
-              type,
-              status: attr.status === 'completed' ? 'Completed' : 'Ongoing',
-              cover,
-              synopsis,
-              latestChapterId,
-              latestChapterLabel,
-              timeAgo
-            };
-          })
-        );
-
-        return res.status(200).json({
-          status: 'ok',
-          total: mangaRes.data?.total || comics.length,
-          page: pageNum,
-          data: comics.filter(Boolean)
-        });
-      }
-
-      // Mode Terbaru (ALL): ambil langsung dari /chapter bahasa 'id' yang baru terbit
-      const chapLimit = 80;
-      const chapOffset = (pageNum - 1) * chapLimit;
-
-      const chapRes = await axios.get(`${MANGADEX_API}/chapter`, {
-        params: {
-          limit: chapLimit,
-          offset: chapOffset,
-          'translatedLanguage[]': ['id'],
-          'contentRating[]': ['safe', 'suggestive'],
-          'includeFutureUpdates': '0',
-          'order[publishAt]': 'desc'
-        },
-        timeout: 12000
-      });
-
-      const chapters = chapRes.data?.data || [];
-      const latestByManga = new Map();
-      for (const ch of chapters) {
-        const mangaRel = (ch.relationships || []).find(r => r.type === 'manga');
-        const mangaId = mangaRel?.id;
-        if (!mangaId || latestByManga.has(mangaId)) continue;
-
-        const cAttr = ch.attributes || {};
-        latestByManga.set(mangaId, {
-          chapterId: ch.id,
-          chapterLabel: cAttr.chapter ? `Ch. ${cAttr.chapter}` : 'Oneshot',
-          timeAgo: formatTimeAgo(cAttr.publishAt || cAttr.readableAt || cAttr.createdAt)
-        });
-      }
-
-      const mangaIds = Array.from(latestByManga.keys());
-      if (mangaIds.length === 0) {
-        return res.status(200).json({ status: 'ok', total: 0, page: pageNum, data: [] });
-      }
-
-      const mangaRes = await axios.get(`${MANGADEX_API}/manga`, {
-        params: {
-          limit: mangaIds.length,
-          'ids[]': mangaIds,
-          'includes[]': ['cover_art'],
-          'contentRating[]': ['safe', 'suggestive']
-        },
-        timeout: 12000
-      });
-
-      const mangaMap = new Map();
-      (mangaRes.data?.data || []).forEach(m => mangaMap.set(m.id, m));
-
-      const comics = [];
-      for (const [mangaId, chapInfo] of latestByManga.entries()) {
-        const item = mangaMap.get(mangaId);
-        if (!item) continue;
-
-        const attr = item.attributes || {};
-        const titles = attr.title || {};
-        const title = titles.id || titles.en || titles['ja-ro'] || Object.values(titles)[0] || 'Tanpa Judul';
-        const descObj = attr.description || {};
-        const synopsis = descObj.id || descObj.en || 'Belum ada sinopsis.';
-
-        const coverRel = (item.relationships || []).find(r => r.type === 'cover_art');
-        const fileName = coverRel?.attributes?.fileName;
-        const rawCover = fileName ? `${UPLOADS_URL}/covers/${item.id}/${fileName}.512.jpg` : '';
-        const cover = rawCover ? `/api/comic?action=image&url=${encodeURIComponent(rawCover)}` : '';
-
-        const origLang = attr.originalLanguage;
-        let comicType = 'Manga';
-        if (origLang === 'ko') comicType = 'Manhwa';
-        else if (origLang === 'zh' || origLang === 'zh-hk') comicType = 'Manhua';
-
-        comics.push({
-          id: item.id,
-          title,
-          type: comicType,
-          status: attr.status === 'completed' ? 'Completed' : 'Ongoing',
-          cover,
-          synopsis,
-          latestChapterId: chapInfo.chapterId,
-          latestChapterLabel: chapInfo.chapterLabel,
-          timeAgo: chapInfo.timeAgo
-        });
-
-        if (comics.length >= limit) break;
-      }
-
+      const data = await scrapeList(type, q, page);
       return res.status(200).json({
         status: 'ok',
-        total: chapRes.data?.total || comics.length,
-        page: pageNum,
-        data: comics
+        page: parseInt(page) || 1,
+        data
       });
     }
 
-    // 3. DETAIL KOMIK & DAFTAR CHAPTER KHUSUS BAHASA INDONESIA ('id')
+    // 3. DETAIL KOMIK & DAFTAR CHAPTER
     if (action === 'detail' && id) {
-      const [mangaRes, feedRes] = await Promise.all([
-        axios.get(`${MANGADEX_API}/manga/${id}`, {
-          params: { 'includes[]': ['cover_art', 'author', 'artist'] },
-          timeout: 12000
-        }),
-        axios.get(`${MANGADEX_API}/manga/${id}/feed`, {
-          params: {
-            limit: 100,
-            'translatedLanguage[]': ['id'],
-            'order[chapter]': 'desc',
-            'order[publishAt]': 'desc',
-            'includes[]': ['scanlation_group']
-          },
-          timeout: 12000
-        })
-      ]);
-
-      const item = mangaRes.data?.data;
-      const attr = item?.attributes || {};
-      const titles = attr.title || {};
-      const title = titles.id || titles.en || Object.values(titles)[0] || 'Tanpa Judul';
-      const synopsis = attr.description?.id || attr.description?.en || 'Sinopsis belum tersedia.';
-
-      const coverRel = (item?.relationships || []).find(r => r.type === 'cover_art');
-      const fileName = coverRel?.attributes?.fileName;
-      const rawCover = fileName ? `${UPLOADS_URL}/covers/${item.id}/${fileName}.512.jpg` : '';
-      const cover = rawCover ? `/api/comic?action=image&url=${encodeURIComponent(rawCover)}` : '';
-
-      const origLang = attr.originalLanguage;
-      let comicType = 'Manga';
-      if (origLang === 'ko') comicType = 'Manhwa';
-      else if (origLang === 'zh' || origLang === 'zh-hk') comicType = 'Manhua';
-
-      const genres = (attr.tags || []).map(t => t.attributes?.name?.en).filter(Boolean);
-
-      const rawChapters = feedRes.data?.data || [];
-      const seenChap = new Set();
-      const chapters = [];
-
-      for (const ch of rawChapters) {
-        const cAttr = ch.attributes || {};
-        const chNum = cAttr.chapter || '0';
-        if (seenChap.has(chNum)) continue;
-        seenChap.add(chNum);
-
-        const groupRel = (ch.relationships || []).find(r => r.type === 'scanlation_group');
-        chapters.push({
-          id: ch.id,
-          number: chNum,
-          title: cAttr.title ? `Ch. ${chNum} - ${cAttr.title}` : `Chapter ${chNum}`,
-          lang: 'ID',
-          group: groupRel?.attributes?.name || 'Sub Indo',
-          date: formatTimeAgo(cAttr.publishAt || cAttr.readableAt)
-        });
+      const detail = await scrapeDetail(id);
+      if ((!detail.synopsis || detail.synopsis === 'Sinopsis belum tersedia.') && detail.title) {
+        const ani = await searchAniListFallback(detail.title).catch(() => null);
+        if (ani?.description) {
+          detail.synopsis = cleanSynopsis(ani.description);
+        }
       }
+      return res.status(200).json({ status: 'ok', data: detail });
+    }
 
+    // 4. HALAMAN GAMBAR CHAPTER
+    if (action === 'chapter' && id) {
+      const chapter = await scrapeChapter(id);
       return res.status(200).json({
         status: 'ok',
-        data: {
-          id: item.id,
-          title,
-          type: comicType,
-          status: attr.status === 'completed' ? 'Completed' : 'Ongoing',
-          genres,
-          cover,
-          synopsis,
-          chapters
-        }
+        title: chapter.title,
+        pages: chapter.pages
       });
     }
 
-    // 4. BACA CHAPTER
-    if (action === 'chapter' && id) {
-      const serverRes = await axios.get(`${MANGADEX_API}/at-home/server/${id}`, { timeout: 12000 });
-      const baseUrl = serverRes.data?.baseUrl;
-      const hash = serverRes.data?.chapter?.hash;
-      const files = serverRes.data?.chapter?.dataSaver || serverRes.data?.chapter?.data || [];
-      const folder = serverRes.data?.chapter?.dataSaver ? 'data-saver' : 'data';
-
-      const pages = files.map(file => {
-        const directUrl = `${baseUrl}/${folder}/${hash}/${file}`;
-        return `/api/comic?action=image&url=${encodeURIComponent(directUrl)}`;
-      });
-
-      return res.status(200).json({ status: 'ok', pages });
-    }
-
-    return res.status(400).json({ status: 'error', message: 'Parameter action tidak valid' });
+    return res.status(400).json({ status: 'error', message: 'Action tidak valid' });
   } catch (err) {
-    return res.status(500).json({ status: 'error', message: err.message });
+    return res.status(500).json({
+      status: 'error',
+      message: `Gagal mengambil data komik: ${err.message}`
+    });
   }
 };
