@@ -38,6 +38,15 @@ function normalizeType(rawType, countryId = '') {
   return 'Manga';
 }
 
+function normalizeStatus(rawStatus) {
+  if (rawStatus === 2) return 'Completed';
+  if (rawStatus === 3) return 'Hiatus';
+  const s = String(rawStatus || '').toLowerCase();
+  if (s.includes('end') || s.includes('complet')) return 'Completed';
+  if (s.includes('hiatus')) return 'Hiatus';
+  return 'Ongoing';
+}
+
 function getTaxArray(taxObj, key) {
   if (!taxObj || typeof taxObj !== 'object') return [];
   const val = taxObj[key] || taxObj[key.toLowerCase()] || taxObj[key.charAt(0).toUpperCase() + key.slice(1)];
@@ -83,13 +92,13 @@ function mapShinigamiItem(item, forcedType = '') {
   return {
     id: item.manga_id || item.id,
     title: item.title || 'Tanpa Judul',
+    altTitle: item.alternative_title || '',
     type,
-    status:
-      item.status === 2 ||
-      String(item.status || '').toLowerCase().includes('end') ||
-      String(item.status || '').toLowerCase().includes('complet')
-        ? 'Completed'
-        : 'Ongoing',
+    status: normalizeStatus(item.status),
+    rating: item.user_rate ?? null,
+    views: item.view_count ?? null,
+    bookmarks: item.bookmark_count ?? null,
+    releaseYear: item.release_year || '',
     cover: proxyImg(rawCover, SHINIGAMI_SOURCE),
     synopsis: item.description || 'Belum ada sinopsis.',
     latestChapterId: item.latest_chapter_id || null,
@@ -181,8 +190,13 @@ async function fetchShinigamiDetail(uuid) {
   return {
     id: info.manga_id || info.id || uuid,
     title: info.title || 'Tanpa Judul',
+    altTitle: info.alternative_title || '',
     type: normalizeType(extractNames(getTaxArray(taxObj, 'Format'))[0] || '', info.country_id),
-    status: info.status === 2 ? 'Completed' : 'Ongoing',
+    status: normalizeStatus(info.status),
+    rating: info.user_rate ?? null,
+    views: info.view_count ?? null,
+    bookmarks: info.bookmark_count ?? null,
+    releaseYear: info.release_year || '',
     genres,
     cover: proxyImg(info.cover_portrait_url || info.cover_image_url, SHINIGAMI_SOURCE),
     synopsis: info.description || 'Sinopsis belum tersedia.',
@@ -238,8 +252,13 @@ async function fetchMangaDexFallbackList(type, q, page = 1) {
     return {
       id: item.id,
       title,
+      altTitle: '',
       type: comicType,
       status: attr.status === 'completed' ? 'Completed' : 'Ongoing',
+      rating: null,
+      views: null,
+      bookmarks: null,
+      releaseYear: attr.year || '',
       cover: proxyImg(rawCover, 'https://mangadex.org/'),
       synopsis: attr.description?.id || attr.description?.en || 'Belum ada sinopsis.',
       latestChapterId: null,
@@ -337,8 +356,13 @@ module.exports = async (req, res) => {
         data: {
           id: item.id,
           title,
+          altTitle: '',
           type: 'Manga',
           status: 'Ongoing',
+          rating: null,
+          views: null,
+          bookmarks: null,
+          releaseYear: attr.year || '',
           genres: [],
           cover: proxyImg(rawCover, 'https://mangadex.org/'),
           synopsis: attr.description?.id || attr.description?.en || 'Sinopsis belum tersedia.',
