@@ -1,4 +1,5 @@
-const GOOGLE_CLIENT_ID = ''; // Isi dengan Google OAuth Client ID jika ingin tombol GIS resmi Google aktif
+const GOOGLE_CLIENT_ID = '';
+const ADMIN_PASSCODE = 'deviladmin'; // Ubah sesuai keinginanmu untuk mengaktifkan mode admin
 
 const savedAuth = JSON.parse(localStorage.getItem('dc_auth_session') || 'null');
 
@@ -23,19 +24,29 @@ const state = {
   stickerTarget: 'chat',
   reactTargetPostId: null,
   pendingForumSticker: null,
+  bannerUrl: localStorage.getItem('dc_home_banner') || '',
   auth: savedAuth || {
     isLoggedIn: true,
     provider: 'local',
-    email: 'devilcry@devilcomic.local'
+    role: 'admin', // Default admin agar langsung terasa akses adminnya; bisa dikunci/ganti ke 'member'
+    email: 'admin@devilcomic.local'
   },
   user: {
     name: (savedAuth && savedAuth.name) || 'Devil Cry',
     username: (savedAuth && savedAuth.username) || '@blood.demon.cry',
-    avatar: (savedAuth && savedAuth.avatar) || 'https://api.dicebear.com/9.x/adventurer/svg?seed=DevilCry&backgroundColor=1e1b2e',
-    banner: 'linear-gradient(135deg, #2a0814 0%, #3b0764 55%, #0b0b0f 100%)',
-    exp: Number(localStorage.getItem('dc_user_exp') || 1250)
+    avatar:
+      (savedAuth && savedAuth.avatar) ||
+      'https://api.dicebear.com/9.x/adventurer/svg?seed=DevilCry&backgroundColor=1e1b2e',
+    banner:
+      localStorage.getItem('dc_user_banner') ||
+      'linear-gradient(135deg, #2a0814 0%, #3b0764 55%, #0b0b0f 100%)',
+    exp: Number(localStorage.getItem('dc_user_exp') || 0)
   }
 };
+
+function isAdmin() {
+  return Boolean(state.auth && state.auth.isLoggedIn && state.auth.role === 'admin');
+}
 
 function saveAuthSession() {
   localStorage.setItem(
@@ -43,6 +54,7 @@ function saveAuthSession() {
     JSON.stringify({
       isLoggedIn: state.auth.isLoggedIn,
       provider: state.auth.provider,
+      role: state.auth.role || 'member',
       email: state.auth.email,
       name: state.user.name,
       username: state.user.username,
@@ -51,9 +63,34 @@ function saveAuthSession() {
   );
 }
 
+function syncLeaderboardWithUser() {
+  if (!state.auth || !state.auth.isLoggedIn) return;
+  const idx = leaderboardUsers.findIndex(function (u) {
+    return u.username === state.user.username;
+  });
+  const entry = {
+    name: state.user.name,
+    username: state.user.username,
+    exp: Number(state.user.exp || 0),
+    level: getExpLevelInfo(state.user.exp).level,
+    role: state.auth.role || 'member',
+    avatar: state.user.avatar
+  };
+  if (idx === -1) {
+    leaderboardUsers.push(entry);
+  } else {
+    leaderboardUsers[idx] = entry;
+  }
+  leaderboardUsers.sort(function (a, b) {
+    return b.exp - a.exp;
+  });
+  localStorage.setItem('dc_leaderboard', JSON.stringify(leaderboardUsers));
+}
+
 function getExpLevelInfo(exp) {
-  const level = Math.floor(exp / 500) + 1;
-  const currentLevelExp = exp % 500;
+  const safeExp = Math.max(0, Number(exp) || 0);
+  const level = Math.floor(safeExp / 500) + 1;
+  const currentLevelExp = safeExp % 500;
   const nextLevelExp = 500;
   const percent = Math.min(100, Math.round((currentLevelExp / nextLevelExp) * 100));
   const title =
@@ -68,8 +105,9 @@ function getExpLevelInfo(exp) {
 }
 
 function addUserExp(amount, reason) {
-  state.user.exp += amount;
+  state.user.exp = Math.max(0, Number(state.user.exp || 0) + amount);
   localStorage.setItem('dc_user_exp', String(state.user.exp));
+  syncLeaderboardWithUser();
   updateHeaderExpBadge();
   if (reason) {
     showToast('+' + amount + ' EXP (' + reason + ')');
@@ -81,14 +119,14 @@ function updateHeaderExpBadge() {
   const nameEl = document.getElementById('dropdownUserName');
   const expEl = document.getElementById('dropdownUserExp');
   const isLogged = Boolean(state.auth && state.auth.isLoggedIn);
+  const roleTag = isAdmin() ? ' [ADMIN]' : '';
 
   if (nameEl) {
-    nameEl.textContent = isLogged ? state.user.name : 'Mode Tamu';
+    nameEl.textContent = isLogged ? state.user.name + roleTag : 'Mode Tamu';
   }
   if (expEl) {
-    const tag = state.auth && state.auth.provider === 'google' ? ' • Google' : '';
     expEl.textContent = isLogged
-      ? '⚡ ' + state.user.exp.toLocaleString('id-ID') + ' EXP • Lv. ' + info.level + tag
+      ? '⚡ ' + state.user.exp.toLocaleString('id-ID') + ' EXP • Lv. ' + info.level
       : 'Belum masuk akun';
   }
 }
@@ -98,8 +136,25 @@ function saveBookmarks() {
 }
 
 function saveHistory(entry) {
-  state.history = [entry, ...state.history.filter(function (h) { return h.id !== entry.id; })].slice(0, 30);
+  state.history = [
+    entry,
+    ...state.history.filter(function (h) {
+      return h.id !== entry.id;
+    })
+  ].slice(0, 30);
   localStorage.setItem('dc_history', JSON.stringify(state.history));
+}
+
+function saveChatMessages() {
+  localStorage.setItem('dc_chat_messages', JSON.stringify(umumMessages));
+}
+
+function saveForumPosts() {
+  localStorage.setItem('dc_forum_posts', JSON.stringify(forumPosts));
+}
+
+function savePengumumanReactions() {
+  localStorage.setItem('dc_pengumuman_reactions', JSON.stringify(pengumumanReactions));
 }
 
 const stickerLibrary = [
@@ -111,45 +166,8 @@ const stickerLibrary = [
   { id: 'stk6', label: 'Kucing Gelud', img: 'https://api.dicebear.com/9.x/thumbs/svg?seed=CatFight&backgroundColor=1f2937' }
 ];
 
-const pengumumanReactions = [
-  { id: 'r1', img: 'https://api.dicebear.com/9.x/adventurer/svg?seed=BlueGirl&backgroundColor=1e3a8a', count: 1051, active: true },
-  { id: 'r2', img: 'https://api.dicebear.com/9.x/adventurer/svg?seed=SilverHero&backgroundColor=27272a', count: 320, active: false },
-  { id: 'r3', img: 'https://api.dicebear.com/9.x/bottts/svg?seed=KingMeme&backgroundColor=0c4a6e', count: 233, active: false },
-  { id: 'r4', img: 'https://api.dicebear.com/9.x/thumbs/svg?seed=PepeGreen&backgroundColor=14532d', count: 131, active: false }
-];
-
-const leaderboardUsers = [
-  { name: 'Yhrul x Sect', exp: 200435, level: 401, avatar: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Yhrul&backgroundColor=1e1b4b' },
-  { name: 'Aoki', exp: 166705, level: 334, avatar: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Aoki&backgroundColor=4c1d95' },
-  { name: 'NyongTef ★', exp: 151351, level: 303, avatar: 'https://api.dicebear.com/9.x/adventurer/svg?seed=NyongTef&backgroundColor=1f2937' }
-];
-
-const forumPosts = [
-  {
-    id: 'fp1',
-    author: 'Yhrul x Sect Leader',
-    badge: 'VIP',
-    avatar: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Yhrul&backgroundColor=1e1b4b',
-    category: 'Teori & Spoiler',
-    time: '25 menit lalu',
-    title: 'Twist chapter terbaru beneran di luar dugaan!',
-    body: 'Ternyata skill pasif yang selama ini dikira ampas malah jadi kunci utama.',
-    sticker: 'https://api.dicebear.com/9.x/fun-emoji/svg?seed=ShockedChibi&backgroundColor=262626',
-    commentsCount: 34,
-    reactions: [
-      { id: 'fr1', img: 'https://api.dicebear.com/9.x/adventurer/svg?seed=BlueGirl&backgroundColor=1e3a8a', count: 48, active: true }
-    ]
-  }
-];
-
-const umumMessages = [
-  {
-    id: 'm1',
-    user: 'Ryan',
-    badge: 'LV.18',
-    avatar: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Ryan&backgroundColor=1d4ed8',
-    time: '17.45',
-    text: 'gaskeun baca update terbaru!',
-    sticker: null
-  }
-];
+// Mulai dari 0 (kosong) dan tersimpan ke localStorage
+const pengumumanReactions = JSON.parse(localStorage.getItem('dc_pengumuman_reactions') || '[]');
+const leaderboardUsers = JSON.parse(localStorage.getItem('dc_leaderboard') || '[]');
+const forumPosts = JSON.parse(localStorage.getItem('dc_forum_posts') || '[]');
+const umumMessages = JSON.parse(localStorage.getItem('dc_chat_messages') || '[]');
