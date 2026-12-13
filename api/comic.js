@@ -95,24 +95,20 @@ function mapShinigamiItem(item, forcedType = '') {
 async function fetchShinigamiList(type, q, page = 1) {
   const pageNum = Math.max(1, parseInt(page) || 1);
   const pageSize = 20;
+
   const formatParam =
     type === 'Manhwa' ? 'manhwa' : type === 'Manhua' ? 'manhua' : type === 'Manga' ? 'manga' : undefined;
 
   const params = {
     page: pageNum,
     page_size: pageSize,
-    per_page: pageSize,
-    limit: pageSize,
     sort: 'latest',
     sort_order: 'desc'
   };
 
   if (q && q.trim()) {
     params.q = q.trim();
-  } else {
-    params.is_update = true;
   }
-
   if (formatParam) {
     params.format = formatParam;
   }
@@ -120,6 +116,18 @@ async function fetchShinigamiList(type, q, page = 1) {
   const body = await callShinigami('/manga/list', params);
   const rows = Array.isArray(body?.data) ? body.data : [];
   const meta = body?.meta || {};
+
+  // Jika di halaman > 1 API mengembalikan daftar yang sama dengan halaman 1,
+  // lempar error agar otomatis lanjut ke katalog penuh MangaDex Sub Indo
+  if (pageNum > 1 && rows.length > 0) {
+    const firstPageBody = await callShinigami('/manga/list', { ...params, page: 1 });
+    const firstRows = Array.isArray(firstPageBody?.data) ? firstPageBody.data : [];
+    const firstIdPage1 = firstRows[0]?.manga_id || firstRows[0]?.id;
+    const firstIdCurrent = rows[0]?.manga_id || rows[0]?.id;
+    if (firstIdPage1 && firstIdCurrent && String(firstIdPage1) === String(firstIdCurrent)) {
+      throw new Error('Shinigami pagination capped at page 1');
+    }
+  }
 
   const seen = new Set();
   const items = [];
@@ -138,14 +146,7 @@ async function fetchShinigamiList(type, q, page = 1) {
     Number(meta.total_pages || meta.last_page) ||
     (meta.total && meta.page_size ? Math.ceil(Number(meta.total) / Number(meta.page_size)) : null);
 
-  let hasNext = false;
-  if (typeof meta.has_next === 'boolean') {
-    hasNext = meta.has_next;
-  } else if (totalPages) {
-    hasNext = pageNum < totalPages;
-  } else {
-    hasNext = items.length > 0;
-  }
+  const hasNext = totalPages ? pageNum < totalPages : items.length >= pageSize;
 
   return { items, hasNext, totalPages };
 }
