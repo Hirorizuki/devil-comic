@@ -3,232 +3,206 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DEVILCOMIC — Baca Komik, Komunitas & Forum</title>
+  <title>DEVILCOMIC — Baca Komik, Manhwa, Manhua &amp; Manga</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/app.css" />
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="stylesheet" href="/css/app.css" />
 </head>
-<body>
-<div class="app-shell" id="app">
-  <!-- TOP HEADER -->
-  <header class="sticky top-0 z-30 bg-[#0b0b0f]/95 backdrop-blur-md border-b border-white/[0.07] px-4 h-14 flex items-center justify-between">
-    <button onclick="switchTab('home')" class="flex items-center gap-2.5 text-left">
-      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-600 to-violet-700 p-[1px] shadow-lg shadow-rose-950/50">
-        <div class="w-full h-full rounded-[11px] bg-[#121218] flex items-center justify-center">
-          <svg viewBox="0 0 36 36" class="w-6 h-6">
-            <path d="M9 13 L6 6 L14 10 Z" fill="#f43f5e" />
-            <path d="M27 13 L30 6 L22 10 Z" fill="#f43f5e" />
-            <circle cx="18" cy="20" r="10" fill="#1e1b2e" stroke="#f43f5e" stroke-width="1.8" />
-            <path d="M13 18 L16 20 L13 21 Z" fill="#fb7185" />
-            <path d="M23 18 L20 20 L23 21 Z" fill="#fb7185" />
-            <path d="M14 25 Q18 28 22 25" stroke="#f5f5f5" stroke-width="1.8" fill="none" stroke-linecap="round" />
+<body class="bg-[#0b0b0f] text-neutral-100 antialiased selection:bg-rose-500/30 selection:text-rose-200">
+  <div id="app" class="min-h-screen flex flex-col max-w-md mx-auto bg-[#0b0b0f] relative shadow-2xl shadow-black/80">
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-30 bg-[#0b0b0f]/90 backdrop-blur-xl border-b border-white/[0.06] px-4 h-14 flex items-center justify-between">
+      <button onclick="switchTab('home')" class="flex items-center gap-2.5 text-left group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 via-red-600 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-600/25">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
           </svg>
         </div>
-      </div>
-      <div>
-        <div class="flex items-center gap-1.5">
-          <span class="text-sm font-extrabold tracking-tight text-white">DEVIL<span class="text-rose-500">COMIC</span></span>
-          <span class="bg-rose-500/20 border border-rose-500/40 text-rose-400 text-[9px] font-extrabold px-1.5 py-0.5 rounded">ID</span>
-        </div>
-        <p class="text-[10px] text-neutral-500 leading-none">Baca & Komunitas</p>
-      </div>
-    </button>
-
-    <div class="flex items-center gap-2">
-      <button onclick="openSearchModal()" class="p-2 rounded-xl bg-white/[0.04] text-neutral-300 hover:text-white" aria-label="Cari">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      </button>
-      <button onclick="openChannel('umum')" class="p-2 rounded-xl bg-white/[0.04] text-neutral-300 hover:text-white relative" aria-label="Chat">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        <span class="w-2 h-2 rounded-full bg-rose-500 absolute top-1.5 right-1.5"></span>
-      </button>
-      <button onclick="openNotifSheet()" class="p-2 rounded-xl bg-white/[0.04] text-neutral-300 hover:text-white relative" aria-label="Notifikasi">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        <span class="w-2 h-2 rounded-full bg-rose-500 absolute top-1.5 right-1.5"></span>
-      </button>
-      <button onclick="toggleProfileDropdown()" id="headerAvatarBtn" class="w-8 h-8 rounded-full overflow-hidden border border-rose-500/50 bg-neutral-800 flex items-center justify-center text-xs font-bold">
-        <img id="headerAvatarImg" src="https://api.dicebear.com/9.x/adventurer/svg?seed=DevilCry&backgroundColor=1e1b2e" alt="Avatar" class="w-full h-full object-cover" />
-      </button>
-    </div>
-  </header>
-
-  <!-- PROFILE DROPDOWN -->
-  <div id="profileDropdown" class="hidden fixed right-4 top-16 z-50 w-60 bg-[#15151d] border border-white/10 rounded-2xl shadow-2xl p-2 space-y-1">
-    <div class="px-3 py-2 border-b border-white/[0.07] mb-1">
-      <p id="dropdownUserName" class="text-xs font-extrabold text-white truncate">Devil Cry</p>
-      <p id="dropdownUserExp" class="text-[11px] font-bold text-rose-400">⚡ 1.250 EXP • Lv. 3</p>
-    </div>
-    <button onclick="closeDropdown(); switchTab('profil')" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/5 text-sm font-medium text-neutral-200">
-      <span>👤</span> Profil & EXP
-    </button>
-    <button onclick="closeDropdown(); openAuthModal('login')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-violet-600 text-white text-sm font-bold">
-      <span class="flex items-center gap-2.5"><span>🔐</span> Akun & Google</span>
-      <span>↗</span>
-    </button>
-    <button onclick="closeDropdown(); openChannel('umum')" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/5 text-sm font-medium text-neutral-200">
-      <span>💬</span> Ruang Chat
-    </button>
-    <button onclick="closeDropdown(); switchTab('leaderboard')" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/5 text-sm font-medium text-neutral-200">
-      <span>🏆</span> Top EXP
-    </button>
-    <button onclick="closeDropdown(); switchTab('pengaturan')" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/5 text-sm font-medium text-neutral-200">
-      <span>⚙️</span> Pengaturan
-    </button>
-  </div>
-
-  <!-- MAIN VIEWS CONTAINER -->
-  <main id="mainContent"></main>
-
-  <!-- FLOATING BOTTOM NAVIGATION -->
-  <nav id="bottomNav" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-24px)] max-w-[456px] bg-[#15151d]/95 backdrop-blur-md border border-white/10 rounded-full px-3 py-2 flex items-center justify-around shadow-2xl">
-    <button onclick="switchTab('home')" data-nav="home" class="nav-btn flex flex-col items-center gap-0.5 text-[11px] font-semibold text-neutral-400">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      <span>Home</span>
-      <span class="nav-dot w-4 h-0.5 rounded-full bg-rose-500 hidden"></span>
-    </button>
-    <button onclick="switchTab('komik')" data-nav="komik" class="nav-btn flex flex-col items-center gap-0.5 text-[11px] font-semibold text-neutral-400">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-      <span>Komik</span>
-      <span class="nav-dot w-4 h-0.5 rounded-full bg-rose-500 hidden"></span>
-    </button>
-    <button onclick="switchTab('pustaka')" data-nav="pustaka" class="nav-btn flex flex-col items-center gap-0.5 text-[11px] font-semibold text-neutral-400">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
-      <span>Pustaka</span>
-      <span class="nav-dot w-4 h-0.5 rounded-full bg-rose-500 hidden"></span>
-    </button>
-    <button onclick="switchTab('komunitas')" data-nav="komunitas" class="nav-btn flex flex-col items-center gap-0.5 text-[11px] font-semibold text-neutral-400">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-      <span>Komunitas</span>
-      <span class="nav-dot w-4 h-0.5 rounded-full bg-rose-500 hidden"></span>
-    </button>
-    <button onclick="switchTab('profil')" data-nav="profil" class="nav-btn flex flex-col items-center gap-0.5 text-[11px] font-semibold text-neutral-400">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
-      <span>Profil</span>
-      <span class="nav-dot w-4 h-0.5 rounded-full bg-rose-500 hidden"></span>
-    </button>
-  </nav>
-
-  <!-- AUTH LOGIN MODAL (GOOGLE + LOKAL) -->
-  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end justify-center">
-    <div class="w-full max-w-[480px] bg-[#14141c] border-t border-white/10 rounded-t-3xl p-4 pb-6 space-y-3">
-      <div class="w-10 h-1 bg-neutral-700 rounded-full mx-auto"></div>
-      <div class="flex items-center justify-between">
-        <h3 id="authModalTitle" class="text-base font-bold text-white">Masuk ke DevilComic</h3>
-        <button onclick="closeAuthModal()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">✕</button>
-      </div>
-
-      <div id="googleSignInContainer" class="flex flex-col items-center gap-2 bg-[#0e0e15] border border-white/10 rounded-2xl p-3">
-        <div id="googleBtnMount"></div>
-        <button type="button" onclick="triggerGoogleSignIn()" class="w-full py-2.5 rounded-xl bg-white text-black font-extrabold text-xs flex items-center justify-center gap-2">
-          <span>G</span>
-          <span>Lanjutkan dengan Google</span>
-        </button>
-        <p id="googleClientNotice" class="text-[10px] text-neutral-500 text-center"></p>
-      </div>
-
-      <div class="flex items-center gap-2 text-[10px] text-neutral-500 uppercase">
-        <span class="flex-1 h-[1px] bg-white/10"></span>
-        <span>atau masuk profil cepat</span>
-        <span class="flex-1 h-[1px] bg-white/10"></span>
-      </div>
-
-      <form onsubmit="handleLoginSubmit(event)" class="space-y-2.5">
-        <input id="authNameInput" type="text" placeholder="Nama panggilan (contoh: Devil Cry)" class="w-full bg-[#1c1c26] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500" />
-        <input id="authEmailInput" type="email" placeholder="Email akun (opsional)" class="w-full bg-[#1c1c26] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500" />
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-sm">
-          Masuk (+15 EXP)
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- STICKER PICKER MODAL -->
-  <div id="stickerModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end justify-center">
-    <div class="w-full max-w-[480px] bg-[#14141c] border-t border-white/10 rounded-t-3xl p-4 pb-6 max-h-[82vh] flex flex-col">
-      <div class="w-10 h-1 bg-neutral-700 rounded-full mx-auto mb-3"></div>
-      <div class="flex items-center justify-between mb-3">
         <div>
-          <h3 class="text-base font-bold text-white">Koleksi Stiker Karakter</h3>
-          <p class="text-xs text-neutral-400">Pilih stiker untuk dikirim ke chat atau postingan forum</p>
+          <span class="font-extrabold tracking-tight text-base bg-gradient-to-r from-white via-rose-100 to-rose-300 bg-clip-text text-transparent">DEVILCOMIC</span>
+          <span class="block text-[10px] font-semibold text-rose-400/90 -mt-1 tracking-wider uppercase">Manhwa • Manhua • Manga</span>
         </div>
-        <button onclick="closeStickerModal()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-neutral-300">✕</button>
+      </button>
+
+      <div class="flex items-center gap-1.5 relative">
+        <button onclick="openSearchModal()" aria-label="Cari Komik" class="w-9 h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] flex items-center justify-center text-neutral-300 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </button>
+
+        <button onclick="openNotifSheet()" aria-label="Notifikasi" class="relative w-9 h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] flex items-center justify-center text-neutral-300 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V4a2 2 0 10-4 0v1.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse absolute top-2 right-2"></span>
+        </button>
+
+        <button onclick="toggleProfileDropdown()" aria-label="Menu Profil" class="w-9 h-9 rounded-xl overflow-hidden border border-rose-500/40 bg-rose-500/10 flex items-center justify-center">
+          <img id="headerAvatarImg" src="" alt="Profil" class="w-full h-full object-cover" />
+        </button>
+
+        <!-- DROPDOWN MENU PROFIL -->
+        <div id="profileDropdown" class="hidden absolute right-0 top-12 w-56 rounded-2xl bg-[#16161f] border border-white/10 shadow-2xl p-1.5 z-50">
+          <div class="px-3 py-2 border-b border-white/[0.06] mb-1">
+            <p id="dropdownUserName" class="text-xs font-bold text-white truncate">Devil Cry</p>
+            <p id="dropdownUserExp" class="text-[11px] text-rose-400 font-semibold">⚡ 0 EXP • Lv. 1</p>
+          </div>
+          <button onclick="closeDropdown(); switchTab('profil')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-neutral-200 hover:bg-white/[0.06] text-left">
+            <span>👤</span><span>Profil Saya</span>
+          </button>
+          <button onclick="closeDropdown(); switchTab('pustaka')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-neutral-200 hover:bg-white/[0.06] text-left">
+            <span>🔖</span><span>Bookmark &amp; Riwayat</span>
+          </button>
+          <button onclick="closeDropdown(); switchTab('leaderboard')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-neutral-200 hover:bg-white/[0.06] text-left">
+            <span>🏆</span><span>Top EXP Leaderboard</span>
+          </button>
+          <button onclick="closeDropdown(); switchTab('kontak')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-neutral-200 hover:bg-white/[0.06] text-left">
+            <span>📩</span><span>Request &amp; Kontak</span>
+          </button>
+          <button onclick="closeDropdown(); switchTab('pengaturan')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-neutral-200 hover:bg-white/[0.06] text-left">
+            <span>⚙️</span><span>Pengaturan Akun</span>
+          </button>
+        </div>
       </div>
-      <div id="stickerListPanel" class="overflow-y-auto grid grid-cols-3 gap-2.5 pr-1"></div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main id="mainContent" class="flex-1 pb-24"></main>
+
+    <!-- BOTTOM NAVIGATION BAR -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-[#0e0e14]/95 backdrop-blur-xl border-t border-white/[0.07] px-2 pt-1.5 pb-2.5">
+      <div class="grid grid-cols-4 gap-1">
+        <button data-nav="home" onclick="switchTab('home')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-rose-400 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1h3a1 1 0 001-1V10" />
+          </svg>
+          <span class="text-[11px] font-bold mt-0.5">Beranda</span>
+          <span class="nav-dot w-1 h-1 rounded-full bg-rose-500 mt-0.5"></span>
+        </button>
+
+        <button data-nav="komik" onclick="switchTab('komik')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-neutral-400 hover:text-neutral-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+          <span class="text-[11px] font-semibold mt-0.5">Komik</span>
+          <span class="nav-dot hidden w-1 h-1 rounded-full bg-rose-500 mt-0.5"></span>
+        </button>
+
+        <button data-nav="pustaka" onclick="switchTab('pustaka')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-neutral-400 hover:text-neutral-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span class="text-[11px] font-semibold mt-0.5">Pustaka</span>
+          <span class="nav-dot hidden w-1 h-1 rounded-full bg-rose-500 mt-0.5"></span>
+        </button>
+
+        <button data-nav="komunitas" onclick="switchTab('komunitas')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-neutral-400 hover:text-neutral-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span class="text-[11px] font-semibold mt-0.5">Komunitas</span>
+          <span class="nav-dot hidden w-1 h-1 rounded-full bg-rose-500 mt-0.5"></span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- MODAL STICKER PICKER & CUSTOM STICKER CREATOR -->
+    <div id="stickerModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end justify-center">
+      <div class="w-full max-w-md bg-[#14141c] border-t border-white/10 rounded-t-3xl p-4 space-y-3 max-h-[85vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-white">🎭 Stiker Komunitas</h3>
+          <button onclick="closeStickerModal()" class="text-xs text-neutral-400 hover:text-white px-2 py-1">✕ Tutup</button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 bg-[#0e0e14] p-1 rounded-xl">
+          <button id="tabStickerList" onclick="switchStickerTab('list')" class="py-2 rounded-lg text-xs font-bold bg-rose-600 text-white">Koleksi Stiker</button>
+          <button id="tabStickerCreate" onclick="switchStickerTab('create')" class="py-2 rounded-lg text-xs font-bold text-neutral-400">+ Buat Stiker Sendiri</button>
+        </div>
+        <div id="stickerListPanel" class="grid grid-cols-3 gap-2.5 pt-1"></div>
+        <div id="stickerCreatePanel" class="hidden space-y-3 pt-1">
+          <div class="flex flex-col items-center gap-2 bg-[#0e0e14] p-4 rounded-2xl border border-white/[0.06]">
+            <div class="relative w-28 h-28 rounded-2xl overflow-hidden bg-[#1c1c26] flex items-center justify-center">
+              <img id="customStickerPreview" src="https://api.dicebear.com/9.x/fun-emoji/svg?seed=ShockedChibi&backgroundColor=262626" class="w-full h-full object-cover" />
+              <span id="customStickerCaptionOverlay" class="sticker-caption-overlay" style="display:none"></span>
+            </div>
+            <p class="text-[11px] text-neutral-400">Preview Stiker Custom</p>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-neutral-400 mb-1.5">Pilih Karakter Bawaan</label>
+            <div id="presetCharRow" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-neutral-400 mb-1">Atau Upload Gambar dari HP</label>
+            <input type="file" accept="image/*" onchange="handleCustomStickerFile(event)" class="block w-full text-xs text-neutral-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rose-600 file:text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-neutral-400 mb-1">Teks / Caption Stiker</label>
+            <input id="customStickerText" type="text" maxlength="24" oninput="updateStickerCaption(this.value)" placeholder="Contoh: Gas Baca!, Waduh!, Mantap!" class="w-full bg-[#1c1c26] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-500" />
+          </div>
+          <button onclick="saveAndUseCustomSticker()" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold">Simpan &amp; Kirim Stiker</button>
+        </div>
+      </div>
     </div>
-  </div>
 
-  <!-- CREATE FORUM POST MODAL -->
-  <div id="createForumModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end justify-center">
-    <div class="w-full max-w-[480px] bg-[#14141c] border-t border-white/10 rounded-t-3xl p-4 pb-6 space-y-3">
-      <div class="w-10 h-1 bg-neutral-700 rounded-full mx-auto"></div>
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold">Buat Postingan Forum Baru</h3>
-        <button onclick="closeForumModal()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">✕</button>
-      </div>
-      <select id="forumCategoryInput" class="w-full bg-[#1c1c26] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white">
-        <option value="Diskusi Umum">💬 Diskusi Umum</option>
-        <option value="Teori & Spoiler">🔮 Teori & Spoiler</option>
-        <option value="Rekomendasi Komik">📚 Rekomendasi Komik</option>
-      </select>
-      <input id="forumTitleInput" type="text" placeholder="Judul diskusi yang menarik..." class="w-full bg-[#1c1c26] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500" />
-      <textarea id="forumBodyInput" rows="3" placeholder="Tulis pendapat, teori, atau pertanyaan kamu di sini..." class="w-full bg-[#1c1c26] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-rose-500"></textarea>
-
-      <div id="forumAttachedStickerBox" class="hidden items-center justify-between bg-[#1c1c26] p-2 rounded-xl border border-rose-500/40">
+    <!-- MODAL BUAT POST FORUM -->
+    <div id="createForumModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end justify-center">
+      <div class="w-full max-w-md bg-[#14141c] border-t border-white/10 rounded-t-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-white">✍️ Buat Topik Forum</h3>
+          <button onclick="closeForumModal()" class="text-xs text-neutral-400 hover:text-white px-2 py-1">✕ Batal</button>
+        </div>
+        <select id="forumCategoryInput" class="w-full bg-[#1c1c26] border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-semibold">
+          <option value="Rekomendasi">📚 Rekomendasi</option>
+          <option value="Teori &amp; Diskusi">🔥 Teori &amp; Diskusi</option>
+          <option value="Bantuan">❓ Bantuan</option>
+          <option value="Umum">💬 Umum</option>
+        </select>
+        <input id="forumTitleInput" type="text" placeholder="Judul diskusi yang menarik..." class="w-full bg-[#1c1c26] border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-rose-500" />
+        <textarea id="forumBodyInput" rows="3" placeholder="Tulis pendapat, teori chapter, atau rekomendasi komikmu..." class="w-full bg-[#1c1c26] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-500"></textarea>
+        <div id="forumAttachedStickerBox" class="hidden items-center justify-between bg-[#1c1c26] px-3 py-2 rounded-xl border border-rose-500/30">
+          <div class="flex items-center gap-2">
+            <img id="forumAttachedStickerImg" src="" class="w-10 h-10 rounded-lg object-cover" />
+            <span class="text-xs text-rose-300 font-semibold">Stiker terpasang</span>
+          </div>
+          <button onclick="clearForumSticker()" class="text-xs text-neutral-400 hover:text-white">Hapus</button>
+        </div>
         <div class="flex items-center gap-2">
-          <img id="forumAttachedStickerImg" src="" class="w-12 h-12 rounded-lg object-cover" />
-          <span class="text-xs text-rose-400 font-semibold">Stiker terlampir</span>
-        </div>
-        <button onclick="clearForumSticker()" class="text-xs text-neutral-400 px-2 py-1">Hapus</button>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="openStickerModal('forumPost')" class="px-3 py-2.5 rounded-xl bg-[#22222e] border border-white/10 text-xs font-bold text-rose-400 flex items-center gap-1.5">
-          🎭 Stiker
-        </button>
-        <button type="button" onclick="submitForumPost()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm">
-          Posting (+25 EXP)
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- NOTIFICATION BOTTOM SHEET -->
-  <div id="notifModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end justify-center">
-    <div class="w-full max-w-[480px] bg-[#14141c] border-t border-white/10 rounded-t-3xl p-4 pb-6 max-h-[80vh] overflow-y-auto space-y-3">
-      <div class="w-10 h-1 bg-neutral-700 rounded-full mx-auto"></div>
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-lg font-bold">Notifikasi</h3>
-          <p class="text-xs text-neutral-400">Aktivitas terbaru di DevilComic</p>
-        </div>
-        <button onclick="closeNotifSheet()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">✕</button>
-      </div>
-      <div class="space-y-2.5 pt-1">
-        <div class="flex items-center justify-between bg-[#1b1b24] p-3 rounded-2xl">
-          <div class="pr-2">
-            <p class="text-xs font-bold text-white">Update Chapter Terbaru <span class="font-normal text-neutral-400">sudah tersedia di beranda!</span></p>
-            <span class="text-[11px] text-neutral-500">Baru saja</span>
-          </div>
-          <button onclick="closeNotifSheet(); switchTab('home')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">Cek</button>
-        </div>
-        <div class="flex items-center justify-between bg-[#1b1b24] p-3 rounded-2xl">
-          <div class="pr-2">
-            <p class="text-xs font-bold text-white">Admin DevilComic <span class="font-normal text-neutral-400">mengirim info di #pengumuman</span></p>
-            <span class="text-[11px] text-rose-400">● Pengumuman</span>
-          </div>
-          <button onclick="closeNotifSheet(); openChannel('pengumuman')" class="px-3 py-1.5 rounded-lg bg-white/10 text-xs font-bold">Buka</button>
+          <button type="button" onclick="openStickerModal('forumPost')" class="px-3.5 py-2.5 rounded-xl bg-[#1c1c26] border border-white/10 text-xs font-bold text-rose-400">+ Stiker</button>
+          <button type="button" onclick="submitForumPost()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold">Publikasikan (+25 EXP)</button>
         </div>
       </div>
     </div>
+
+    <!-- MODAL NOTIFIKASI -->
+    <div id="notifModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center">
+      <div class="w-full max-w-md bg-[#14141c] border-t border-white/10 rounded-t-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-white">🔔 Notifikasi Update</h3>
+          <button onclick="closeNotifSheet()" class="text-xs text-neutral-400">Tutup</button>
+        </div>
+        <div id="notifListBody" class="space-y-2 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toastBox" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-neutral-900/95 border border-rose-500/40 text-xs font-bold text-white shadow-xl"></div>
   </div>
 
-  <!-- TOAST -->
-  <div id="toastBox" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-[#1e1e28] border border-white/15 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl"></div>
-</div>
-
-<script src="js/data.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/app.js"></script>
+  <script src="/js/data.js"></script>
+  <script src="/js/app.js"></script>
 </body>
 </html>
