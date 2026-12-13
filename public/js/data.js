@@ -1,5 +1,5 @@
 const GOOGLE_CLIENT_ID = '';
-const ADMIN_PASSCODE = 'deviladmin'; // Ubah sesuai keinginanmu untuk mengaktifkan mode admin
+const ADMIN_PASSCODE = 'deviladmin';
 
 const savedAuth = JSON.parse(localStorage.getItem('dc_auth_session') || 'null');
 
@@ -15,12 +15,17 @@ const state = {
   listError: null,
   comicsList: [],
   currentSeries: null,
+  currentChapterId: null,
   loadingSeries: false,
   readerPages: [],
   readerTitle: '',
   loadingReader: false,
+  readerFitWidth: true,
+  lightboxSrc: null,
   bookmarks: JSON.parse(localStorage.getItem('dc_bookmarks') || '[]'),
   history: JSON.parse(localStorage.getItem('dc_history') || '[]'),
+  commentsMap: JSON.parse(localStorage.getItem('dc_comments') || '{}'),
+  seriesReactionsMap: JSON.parse(localStorage.getItem('dc_series_reactions') || '{}'),
   stickerTarget: 'chat',
   reactTargetPostId: null,
   pendingForumSticker: null,
@@ -28,7 +33,7 @@ const state = {
   auth: savedAuth || {
     isLoggedIn: true,
     provider: 'local',
-    role: 'admin', // Default admin agar langsung terasa akses adminnya; bisa dikunci/ganti ke 'member'
+    role: 'admin',
     email: 'admin@devilcomic.local'
   },
   user: {
@@ -157,6 +162,14 @@ function savePengumumanReactions() {
   localStorage.setItem('dc_pengumuman_reactions', JSON.stringify(pengumumanReactions));
 }
 
+function saveCommentsMap() {
+  localStorage.setItem('dc_comments', JSON.stringify(state.commentsMap));
+}
+
+function saveSeriesReactionsMap() {
+  localStorage.setItem('dc_series_reactions', JSON.stringify(state.seriesReactionsMap));
+}
+
 const stickerLibrary = [
   { id: 'stk1', label: 'Chibi Kaget', img: 'https://api.dicebear.com/9.x/fun-emoji/svg?seed=ShockedChibi&backgroundColor=262626' },
   { id: 'stk2', label: 'Smug Hehe', img: 'https://api.dicebear.com/9.x/adventurer/svg?seed=SmugAnime&backgroundColor=1e293b' },
@@ -166,7 +179,14 @@ const stickerLibrary = [
   { id: 'stk6', label: 'Kucing Gelud', img: 'https://api.dicebear.com/9.x/thumbs/svg?seed=CatFight&backgroundColor=1f2937' }
 ];
 
-// Mulai dari 0 (kosong) dan tersimpan ke localStorage
+const reactionPresets = [
+  { key: 'like', label: 'Mantap' },
+  { key: 'love', label: 'Suka' },
+  { key: 'haha', label: 'Ngakak' },
+  { key: 'wow', label: 'Kaget' },
+  { key: 'sad', label: 'Sedih' }
+];
+
 const pengumumanReactions = JSON.parse(localStorage.getItem('dc_pengumuman_reactions') || '[]');
 const leaderboardUsers = JSON.parse(localStorage.getItem('dc_leaderboard') || '[]');
 const forumPosts = JSON.parse(localStorage.getItem('dc_forum_posts') || '[]');
