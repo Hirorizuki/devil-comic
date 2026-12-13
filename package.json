@@ -1,0 +1,10 @@
+{
+  "name": "devilcomic-portal",
+  "version": "1.0.0",
+  "description": "Web Baca Komik Manhwa, Manhua, Manga Sub Indo",
+  "main": "api/comic.js",
+  "dependencies": {
+    "axios": "^1.7.2",
+    "cheerio": "^1.0.0-rc.12"
+  }
+}
