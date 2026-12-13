@@ -17,7 +17,7 @@ function formatTimeAgo(dateInput) {
   if (!dateInput) return 'Baru';
   const ts = new Date(dateInput).getTime();
   if (Number.isNaN(ts)) return String(dateInput);
-  const diffSec = Math.floor((Date.now() - ts) / 1000);
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
   if (diffSec < 60) return 'Baru saja';
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return `${diffMin} mnt`;
@@ -30,9 +30,10 @@ function formatTimeAgo(dateInput) {
 
 function normalizeType(rawType, countryId = '') {
   const t = String(rawType || '').toLowerCase();
-  const c = String(countryId || '').toLowerCase();
-  if (t.includes('manhwa') || c === 'kr' || c === 'ko') return 'Manhwa';
-  if (t.includes('manhua') || c === 'cn' || c === 'zh' || c === 'hk') return 'Manhua';
+  const c = String(countryId || '').toUpperCase();
+  if (t.includes('manhwa') || c === 'KR' || c === 'KO') return 'Manhwa';
+  if (t.includes('manhua') || c === 'CN' || c === 'ZH' || c === 'HK') return 'Manhua';
+  if (t.includes('manga') || c === 'JP' || c === 'JA') return 'Manga';
   return 'Manga';
 }
 
@@ -82,7 +83,7 @@ async function callShinigami(route, params = {}) {
 function mapShinigamiItem(item, forcedType = '', buildCoverUrl) {
   const taxFormat = extractNames(getTaxArray(item.taxonomy, 'Format'))[0] || item.format || '';
   const type = forcedType || normalizeType(taxFormat, item.country_id);
-  const rawCover = item.cover_portrait_url || item.cover_image_url || '';
+  const rawCover = item.cover_image_url || item.cover_portrait_url || '';
   const chNum = item.latest_chapter_number;
 
   return {
@@ -95,7 +96,7 @@ function mapShinigamiItem(item, forcedType = '', buildCoverUrl) {
     views: item.view_count ?? null,
     bookmarks: item.bookmark_count ?? null,
     releaseYear: item.release_year || '',
-    cover: buildCoverUrl(rawCover, SHINIGAMI_SOURCE),
+    cover: buildCoverUrl ? buildCoverUrl(rawCover, SHINIGAMI_SOURCE) : rawCover,
     synopsis: item.description || 'Belum ada sinopsis.',
     latestChapterId: item.latest_chapter_id || null,
     latestChapterLabel:
@@ -172,7 +173,7 @@ async function fetchDetail(uuid, buildCoverUrl) {
       : `Chapter ${ch.chapter_number}`,
     lang: 'ID',
     group: 'Shinigami',
-    date: formatTimeAgo(ch.release_date)
+    date: formatTimeAgo(ch.release_date || ch.created_at)
   }));
 
   const taxObj = info.taxonomy && typeof info.taxonomy === 'object' ? info.taxonomy : {};
@@ -182,6 +183,7 @@ async function fetchDetail(uuid, buildCoverUrl) {
     ...extractNames(info.genres)
   ];
   const genres = Array.from(new Set(rawGenres));
+  const rawCover = info.cover_image_url || info.cover_portrait_url || '';
 
   return {
     id: info.manga_id || info.id || uuid,
@@ -194,7 +196,7 @@ async function fetchDetail(uuid, buildCoverUrl) {
     bookmarks: info.bookmark_count ?? null,
     releaseYear: info.release_year || '',
     genres,
-    cover: buildCoverUrl(info.cover_portrait_url || info.cover_image_url, SHINIGAMI_SOURCE),
+    cover: buildCoverUrl ? buildCoverUrl(rawCover, SHINIGAMI_SOURCE) : rawCover,
     synopsis: info.description || 'Sinopsis belum tersedia.',
     chapters
   };
@@ -207,7 +209,10 @@ async function fetchChapterPages(chapterUuid, buildCoverUrl) {
   const baseUrl = info?.base_url || '';
   const path = info?.chapter?.path || '';
 
-  return files.map((file) => buildCoverUrl(`${baseUrl}${path}${file}`, SHINIGAMI_SOURCE));
+  return files.map((file) => {
+    const fullUrl = `${baseUrl}${path}${file}`;
+    return buildCoverUrl ? buildCoverUrl(fullUrl, SHINIGAMI_SOURCE) : fullUrl;
+  });
 }
 
 module.exports = {
